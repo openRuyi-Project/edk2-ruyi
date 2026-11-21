@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+#langdef en-US "English"
+#string STR_TITLE  #language en-US "PCIe Settings"
+#string STR_OPTION #language en-US "Large BAR"
+#string STR_HELP   #language en-US "Enable a 128 GiB prefetchable window for slot 2. This disables slot 1. Save and restart to apply."
+#string STR_OFF    #language en-US "Disabled"
+#string STR_ON     #language en-US "Enabled"

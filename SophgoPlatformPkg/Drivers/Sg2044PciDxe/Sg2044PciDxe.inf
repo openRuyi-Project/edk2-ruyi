@@ -7,11 +7,17 @@
   ENTRY_POINT = Sg2044PciEntry
 [Sources]
   Pci.c
+  LargeBar.c
+  LargeBar.h
 [Packages]
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   RuyiPlatformPkg/RuyiPlatformPkg.dec
 [LibraryClasses]
+  BaseMemoryLib
+  MemoryAllocationLib
+  UefiRuntimeServicesTableLib
   DebugLib
   BaseLib
   DevicePathLib
@@ -26,5 +32,8 @@
 [Protocols]
   gRuyiPciControllerProtocolGuid
   gEfiCpuArchProtocolGuid
+  gEfiVariableWriteArchProtocolGuid
+[Guids]
+  gSg2044PcieSettingsGuid
 [Depex]
-  gEfiCpuArchProtocolGuid
+  gEfiCpuArchProtocolGuid AND gEfiVariableWriteArchProtocolGuid

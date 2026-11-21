@@ -5,6 +5,10 @@
   SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 #include <Uefi.h>
+#include "LargeBar.h"
+#include <Library/BaseMemoryLib.h>
+#include <Library/MemoryAllocationLib.h>
+#include <Library/UefiRuntimeServicesTableLib.h>
 #include <IndustryStandard/Pci22.h>
 #include <Library/BaseLib.h>
 #include <Library/DebugLib.h>
@@ -122,7 +126,7 @@ ReadPort (CONST VOID *Fdt, INT32 Node, SG2044_PORT *Port, PCI_ROOT_BRIDGE *Root)
     }
     switch (Flags) {
       case 0x01000000:
-        if ((Pci != 0) || (Size != SIZE_1MB) || (Cpu <= MAX_UINT32) || ((Cpu + Size - 1) >> 48)) {
+        if ((Pci != 0) || (Size != SIZE_1MB) || ((Cpu + Size - 1) >> 48)) {
           return EFI_UNSUPPORTED;
         }
         Aperture = &Root->Io;
@@ -168,12 +172,14 @@ ReadPort (CONST VOID *Fdt, INT32 Node, SG2044_PORT *Port, PCI_ROOT_BRIDGE *Root)
   if (EFI_ERROR (Status)) {
     return Status;
   }
-  // In the normal SRD3-10 layout, config and I/O precede prefetchable MMIO
-  // in one high HNI aperture. The low aperture contains MEM32 only.
+  // Config and I/O precede BAR space in the same HNI aperture (high on
+  // standard ports, low on segment 0 with Large BAR enabled).
   UINT64 High = Root->MemAbove4G.Base - Root->MemAbove4G.Translation;
-  if ((Port->Config <= MAX_UINT32) || (Port->Config & (SIZE_64KB - 1)) ||
+  UINT64 Low = Root->Mem.Base - Root->Mem.Translation;
+  BOOLEAN LowConfig = Port->Config <= MAX_UINT32;
+  if (((Port->IoCpu <= MAX_UINT32) != LowConfig) || (Port->Config & (SIZE_64KB - 1)) ||
       (Port->IoCpu < Port->Config + EFI_PAGE_SIZE) ||
-      (High < Port->IoCpu + SIZE_1MB)) {
+      ((LowConfig ? Low : High) < Port->IoCpu + SIZE_1MB)) {
     return EFI_UNSUPPORTED;
   }
   return FdtMapMmio (Port->IoCpu, SIZE_1MB);
@@ -301,9 +307,11 @@ EnablePort (SG2044_PORT *Port, PCI_ROOT_BRIDGE *Root, CONST DMA_RANGE *Ram, UINT
   UINT64 High = Root->MemAbove4G.Base - Root->MemAbove4G.Translation;
   UINT64 HighEnd = Root->MemAbove4G.Limit - Root->MemAbove4G.Translation;
   DisableWindows (Port);
-  MmioWrite32 (App + HNI_HIGH_START, (UINT32)(Port->Config >> 16));
+  UINT64 HighStart = (Port->Config > MAX_UINT32) ? Port->Config : High;
+  UINT64 LowStart = MIN (Low, Port->Config);
+  MmioWrite32 (App + HNI_HIGH_START, (UINT32)(HighStart >> 16));
   MmioWrite32 (App + HNI_HIGH_END, (UINT32)(HighEnd >> 16));
-  MmioWrite32 (App + HNI_LOW_RANGE, (UINT32)(Low >> 16) | ((UINT32)LowEnd & 0xffff0000));
+  MmioWrite32 (App + HNI_LOW_RANGE, (UINT32)(LowStart >> 16) | ((UINT32)LowEnd & 0xffff0000));
 
   EFI_STATUS Status = SetWindow (Atu + ATU_STRIDE, ATU_IO, Port->IoCpu, Root->Io.Base, SIZE_1MB);
   if (!EFI_ERROR (Status)) {
@@ -386,6 +394,48 @@ Config (UINT16 Segment, UINT8 Bus, UINT8 Device, UINT8 Function, UINT16 Register
   return Status;
 }
 
+// The two C2C0 windows overlap across profiles. Retire the old decodes
+// before enabling either new window, including the donor port omitted in LB.
+STATIC EFI_STATUS
+QuiesceC2c0 (CONST VOID *Tree, UINTN *DonorApp)
+{
+  STATIC CONST CHAR8 *CONST Names[] = { "/soc/pcie@6c00000000", "/soc/pcie@6c00400000" };
+  SG2044_PORT Ports[2] = { 0 };
+  for (UINTN I = 0; I < ARRAY_SIZE (Ports); I++) {
+    INT32 Node = FdtPathOffset (Tree, Names[I]);
+    EFI_STATUS Status = MapResource (Tree, Node, "app", EFI_PAGE_SIZE, &Ports[I].App);
+    if (!EFI_ERROR (Status)) { Status = MapResource (Tree, Node, "atu", ATU_BANKS * ATU_STRIDE, &Ports[I].Atu); }
+    if (EFI_ERROR (Status)) { return Status; }
+  }
+  for (UINTN I = 0; I < ARRAY_SIZE (Ports); I++) {
+    MmioAnd32 (Ports[I].App + HNI_ENABLE, ~(UINT32)(BIT0 | BIT1));
+    if (MmioRead32 (Ports[I].App + SII_CORE_READY) & BIT8) { DisableWindows (&Ports[I]); }
+  }
+  *DonorApp = Ports[0].App;
+  return EFI_SUCCESS;
+}
+
+STATIC EFI_STATUS
+ReadRoots (CONST VOID *Fdt, UINTN *Count)
+{
+  UINT32 Domains = 0;
+  INT32 Node = -1;
+  *Count = 0;
+  ZeroMem (mPorts, sizeof (mPorts));
+  ZeroMem (mRoots, sizeof (mRoots));
+  while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "sophgo,sg2044-pcie")) >= 0) {
+    if (!FdtNodeEnabled (Fdt, Node)) { continue; }
+    if (*Count >= MAX_PORTS) { return EFI_COMPROMISED_DATA; }
+    EFI_STATUS Status = ReadPort (Fdt, Node, &mPorts[*Count], &mRoots[*Count]);
+    if (EFI_ERROR (Status)) { return Status; }
+    UINT32 Bit = 1U << (mRoots[*Count].Segment / 2);
+    if (Domains & Bit) { return EFI_COMPROMISED_DATA; }
+    Domains |= Bit;
+    (*Count)++;
+  }
+  return *Count ? EFI_SUCCESS : EFI_NOT_FOUND;
+}
+
 EFI_STATUS EFIAPI
 Sg2044PciEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
 {
@@ -410,32 +460,45 @@ Sg2044PciEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
     return Status;
   }
 
-  UINTN Count = 0;
-  UINT32 Domains = 0;
-  Node = -1;
-  while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "sophgo,sg2044-pcie")) >= 0) {
-    if (!FdtNodeEnabled (Fdt, Node)) {
-      continue;
+  UINT8 Selected = 0;
+  UINTN Bytes = sizeof (Selected), Count = 0, DonorApp = 0;
+  BOOLEAN LargeBar = FALSE;
+  VOID *PendingFdt = NULL;
+  Status = gRT->GetVariable (L"LargeBar", &gSg2044PcieSettingsGuid, NULL, &Bytes, &Selected);
+  if (!EFI_ERROR (Status) && Bytes == sizeof (Selected) && Selected == 1) {
+    VOID *Tree = NULL;
+    Status = Srd310LargeBarTree (Fdt, &Tree);
+    if (!EFI_ERROR (Status)) { Status = ReadRoots (Tree, &Count); }
+    if (!EFI_ERROR (Status)) { Status = QuiesceC2c0 (Tree, &DonorApp); }
+    if (!EFI_ERROR (Status)) {
+      Status = EFI_NOT_FOUND;
+      for (UINTN I = 0; I < Count; I++) {
+        if (mRoots[I].Segment == 0) {
+          Status = EnablePort (&mPorts[I], &mRoots[I], Ram, RangeCount);
+          break;
+        }
+      }
     }
-    if (Count >= MAX_PORTS) {
-      return EFI_COMPROMISED_DATA;
+    if (!EFI_ERROR (Status)) {
+      // Commit after segment 0's complete hardware map has read back.
+      PendingFdt = Tree;
+      Tree = NULL;
+      LargeBar = TRUE;
+    } else {
+      DEBUG ((DEBUG_WARN, "SG2044 Large BAR unavailable (%r), using standard layout\n", Status));
     }
-    Status = ReadPort (Fdt, Node, &mPorts[Count], &mRoots[Count]);
-    if (EFI_ERROR (Status)) {
-      return Status;
-    }
-    UINT32 Bit = 1U << (mRoots[Count].Segment / 2);
-    if (Domains & Bit) {
-      return EFI_COMPROMISED_DATA;
-    }
-    Domains |= Bit;
-    Count++;
+    if (Tree != NULL) { FreePool (Tree); }
+  }
+  if (!LargeBar) {
+    Status = ReadRoots (Fdt, &Count);
+    if (!EFI_ERROR (Status)) { Status = QuiesceC2c0 (Fdt, &DonorApp); }
+    if (EFI_ERROR (Status)) { return Status; }
   }
   BOOLEAN WaitForConfig = FALSE;
   for (UINTN I = 0; I < Count; I++) {
     SG2044_PORT *Port = &mPorts[I];
     PCI_ROOT_BRIDGE *Root = &mRoots[I];
-    Status = EnablePort (Port, Root, Ram, RangeCount);
+    Status = (LargeBar && Root->Segment == 0) ? EFI_SUCCESS : EnablePort (Port, Root, Ram, RangeCount);
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_WARN, "SG2044 PCI segment %u: %r\n", Root->Segment, Status));
       continue;
@@ -471,11 +534,22 @@ Sg2044PciEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   EFI_HANDLE Handle = NULL;
   Status = gBS->InstallProtocolInterface (&Handle, &gRuyiPciControllerProtocolGuid,
                                           EFI_NATIVE_INTERFACE, &mHost);
+  if (!EFI_ERROR (Status) && LargeBar) {
+    MmioAnd32 (DonorApp + SII_LTSSM, ~(UINT32)BIT0);
+    CopyMem ((VOID *)Fdt, PendingFdt, FdtTotalSize (PendingFdt));
+  }
   if (EFI_ERROR (Status)) {
     for (UINTN I = 0; I < mHost.Count; I++) {
       DisableWindows (&mPorts[I]);
     }
     mHost.Count = 0;
+    if (LargeBar && !EFI_ERROR (ReadRoots (Fdt, &Count)) &&
+        !EFI_ERROR (QuiesceC2c0 (Fdt, &DonorApp))) {
+      for (UINTN I = 0; I < Count; I++) {
+        EnablePort (&mPorts[I], &mRoots[I], Ram, RangeCount);
+      }
+    }
   }
+  if (PendingFdt != NULL) { FreePool (PendingFdt); }
   return Status;
 }

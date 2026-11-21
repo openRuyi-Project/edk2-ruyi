@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+#include <Guid/HiiPlatformSetupFormset.h>
+#include <Uefi/UefiMultiPhase.h>
+#include "Settings.h"
+formset
+  guid = SG2044_PCIE_FORMSET_GUID,
+  title = STRING_TOKEN(STR_TITLE),
+  help = STRING_TOKEN(STR_HELP),
+  classguid = gEfiIfrFrontPageGuid,
+  efivarstore SG2044_LARGE_BAR,
+    attribute = EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
+    name = LargeBar,
+    guid = SG2044_PCIE_FORMSET_GUID;
+  form formid = 1, title = STRING_TOKEN(STR_TITLE);
+    oneof varid = LargeBar.Enabled,
+      prompt = STRING_TOKEN(STR_OPTION),
+      help = STRING_TOKEN(STR_HELP),
+      flags = RESET_REQUIRED,
+      option text = STRING_TOKEN(STR_OFF), value = 0, flags = DEFAULT | MANUFACTURING;
+      option text = STRING_TOKEN(STR_ON), value = 1, flags = 0;
+    endoneof;
+  endform;
+endformset;
