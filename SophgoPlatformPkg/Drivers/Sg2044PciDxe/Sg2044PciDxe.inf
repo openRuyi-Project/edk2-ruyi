@@ -1,0 +1,30 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044PciDxe
+  FILE_GUID = d4e15c01-8647-4315-a98a-bbaa956fb5b5
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = Sg2044PciEntry
+[Sources]
+  Pci.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+[LibraryClasses]
+  DebugLib
+  BaseLib
+  DevicePathLib
+  FdtBoardInfoLib
+  FdtHardwareLib
+  HobLib
+  FdtLib
+  TimerLib
+  IoLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+[Protocols]
+  gRuyiPciControllerProtocolGuid
+  gEfiCpuArchProtocolGuid
+[Depex]
+  gEfiCpuArchProtocolGuid
