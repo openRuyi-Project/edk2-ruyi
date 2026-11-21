@@ -20,6 +20,9 @@
 !include RuyiPlatformPkg/Console.dsc.inc
 
 [LibraryClasses]
+  NvStorageLib|RuyiPlatformPkg/Library/NvStorageLib/NvStorageLib.inf
+  NvFvbLib|RuyiPlatformPkg/Library/NvFvbLib/NvFvbLib.inf
+  Sg2042SpiNorLib|SophgoPlatformPkg/Library/Sg2042SpiNorLib/Sg2042SpiNorLib.inf
   PciSegmentLib|RuyiPlatformPkg/Library/ControllerPciSegmentLib/ControllerPciSegmentLib.inf
   PciHostBridgeLib|RuyiPlatformPkg/Library/ControllerPciHostBridgeLib/ControllerPciHostBridgeLib.inf
   UefiUsbLib|MdePkg/Library/UefiUsbLib/UefiUsbLib.inf
@@ -48,6 +51,9 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdPciDegradeResourceForOptionRom|FALSE
 
 [PcdsFixedAtBuild]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableSize|0x10000
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingSize|0x10000
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareSize|0x10000
   gUefiCpuPkgTokenSpaceGuid.PcdRiscVRequireMmu|TRUE
   gUefiCpuPkgTokenSpaceGuid.PcdCpuRiscVMmuMaxSatpMode|9
   # Zicbom and Svpbmt on SG2044.
@@ -69,7 +75,10 @@
   gEfiNetworkPkgTokenSpaceGuid.PcdIPv6PXESupport|0
   gEfiNetworkPkgTokenSpaceGuid.PcdIPv4HttpSupport|FALSE
   gEfiNetworkPkgTokenSpaceGuid.PcdIPv6HttpSupport|FALSE
-  gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable|TRUE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable|FALSE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableBase64|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingBase64|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareBase64|0
 
 [PcdsDynamicHii]
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|L"Timeout"|gEfiGlobalVariableGuid|0x0|5
@@ -82,6 +91,15 @@
   GCC:*_*_*_DLINK_FLAGS = -z common-page-size=0x1000
 
 [Components]
+  SophgoPlatformPkg/Drivers/Sg2044NvDxe/Sg2044NvDxe.inf
+  MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf {
+    <LibraryClasses>
+      NULL|RuyiPlatformPkg/Library/NvReadyLib/FtwReadyLib.inf
+  }
+  MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf {
+    <LibraryClasses>
+      NULL|RuyiPlatformPkg/Library/NvReadyLib/NvReadyLib.inf
+  }
   SophgoPlatformPkg/Drivers/Sg2044PciDxe/Sg2044PciDxe.inf
   RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf
   MdeModulePkg/Bus/Pci/PciHostBridgeDxe/PciHostBridgeDxe.inf

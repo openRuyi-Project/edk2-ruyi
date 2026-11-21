@@ -118,7 +118,7 @@ PlatformFirmwareUpdateGetInfo (PLATFORM_FIRMWARE_UPDATE_INFO *Info)
 EFI_STATUS
 PlatformFirmwareUpdateValidate (CONST VOID *Image, UINTN Size)
 {
-  SG2042_SPI_NOR Nor;
+  SG2042_SPI_NOR Nor = { 0 };
   EFI_STATUS Status = ValidateImage (Image, Size);
   return EFI_ERROR (Status) ? Status : GetBootFlash (&Nor);
 }
@@ -129,7 +129,7 @@ PlatformFirmwareUpdate (
   )
 {
   CONST UINT8 *Image = Buffer;
-  SG2042_SPI_NOR Nor;
+  SG2042_SPI_NOR Nor = { 0 };
   EFI_FIRMWARE_VOLUME_BLOCK_PROTOCOL *Fvb = NULL;
   EFI_FVB_ATTRIBUTES_2 Attributes;
   EFI_STATUS Status = ValidateImage (Image, Size);

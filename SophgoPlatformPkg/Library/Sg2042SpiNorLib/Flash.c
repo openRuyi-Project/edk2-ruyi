@@ -45,7 +45,7 @@ Command (CONST SG2042_SPI_NOR *Nor, UINT8 Op, BOOLEAN Addressed, UINT32 Address,
   UINTN Length = Bytes;
   EFI_STATUS Status;
   if (Length > MAX_UINT16 || (!Addressed && Bytes > 3)) { return EFI_BAD_BUFFER_SIZE; }
-  if (!(MmioRead32 (CpuMmioAddress (Nor->Gate)) & SG2042_SPIFMC_GATE)) { return EFI_NOT_READY; }
+  if (!(MmioRead32 (CpuMmioAddress (Nor->Gate)) & (Nor->Sg2044 ? SG2044_SPIFMC_GATE : SG2042_SPIFMC_GATE))) { return EFI_NOT_READY; }
   // Disable direct memory mapping and let the transfer engine drive chip select.
   MmioWrite32 (Base + 0x0c, 0);
   MmioWrite32 (Base + 0x04, 0);
@@ -57,9 +57,10 @@ Command (CONST SG2042_SPI_NOR *Nor, UINT8 Op, BOOLEAN Addressed, UINT32 Address,
       MmioWrite8 (Base + FIFO, (UINT8)(Address >> Shift));
     }
     // SG2042 has a one-byte read interrupt threshold; writes use eight.
-    if (!Input && Bytes) { Mode |= FIFO_TRIGGER_8; }
+    if (Bytes && (!Input || Nor->Sg2044)) { Mode |= FIFO_TRIGGER_8; }
   } else if (Input) {
     // The controller needs dummy TX bytes for addressless register reads.
+    if (Nor->Sg2044) { MmioWrite32 (Base + 0x30, BIT1); }
     Mode |= TX;
     for (UINTN I = 0; I < Bytes; I++) { MmioWrite8 (Base + FIFO, 0xff); }
   }
@@ -103,7 +104,17 @@ Sg2042SpiRead (CONST SG2042_SPI_NOR *Nor, UINT32 Address, UINTN Bytes, VOID *Buf
   if (Address > SIZE_64MB || Bytes > SIZE_64MB - Address) { return EFI_INVALID_PARAMETER; }
   while (Bytes) {
     UINTN Chunk = MIN (Bytes, SIZE_4KB);
-    EFI_STATUS Status = Command (Nor, 0x13, TRUE, Address, Out, Chunk, TRUE);
+    EFI_STATUS Status;
+    if (Nor->Sg2044 && Chunk < 8) {
+      // The SG2044 RX interrupt requires a full FIFO even on short reads.
+      UINT8 Fifo[8];
+      UINTN Skip = Address & 7;
+      Chunk = MIN (Chunk, 8 - Skip);
+      Status = Command (Nor, 0x13, TRUE, Address - (UINT32)Skip, Fifo, sizeof (Fifo), TRUE);
+      if (!EFI_ERROR (Status)) { CopyMem (Out, Fifo + Skip, Chunk); }
+    } else {
+      Status = Command (Nor, 0x13, TRUE, Address, Out, Chunk, TRUE);
+    }
     if (EFI_ERROR (Status)) { return Status; }
     Address += (UINT32)Chunk; Out += Chunk; Bytes -= Chunk;
   }
