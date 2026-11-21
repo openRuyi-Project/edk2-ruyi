@@ -1,0 +1,84 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  PLATFORM_NAME = SG2044
+  PLATFORM_GUID = fa575082-b676-45ea-9844-124a45459b13
+  PLATFORM_VERSION = 0.1
+  DSC_SPECIFICATION = 0x0001001C
+  OUTPUT_DIRECTORY = Build/SG2044
+  SUPPORTED_ARCHITECTURES = RISCV64
+  BUILD_TARGETS = DEBUG|RELEASE
+  SKUID_IDENTIFIER = DEFAULT
+  FLASH_DEFINITION = SophgoPlatformPkg/SG2044/SG2044.fdf
+  DEFINE RISCV_PEI_BOOTING = FALSE
+  DEFINE SECURE_BOOT_ENABLE = FALSE
+  DEFINE DEBUG_ON_SERIAL_PORT = TRUE
+  DEFINE HTTP_BOOT_ENABLE = FALSE
+
+!include Silicon/RISC-V/RiscV.dsc.inc
+!include RuyiPlatformPkg/Firmware.dsc.inc
+!include RuyiPlatformPkg/Debug.dsc.inc
+!include RuyiPlatformPkg/Console.dsc.inc
+
+[LibraryClasses]
+  CpuMmioAddressLib|RuyiPlatformPkg/Library/IdentityMmioAddressLib/IdentityMmioAddressLib.inf
+  FdtBoardInfoLib|RuyiPlatformPkg/Library/FdtBoardInfoLib/FdtBoardInfoLib.inf
+  FdtHardwareLib|RuyiPlatformPkg/Library/FdtHardwareLib/FdtHardwareLib.inf
+  SophgoMmcClockLib|SophgoPlatformPkg/Library/Sg2044MmcClockLib/Sg2044MmcClockLib.inf
+  NonDiscoverableDeviceRegistrationLib|MdeModulePkg/Library/NonDiscoverableDeviceRegistrationLib/NonDiscoverableDeviceRegistrationLib.inf
+  DmaLib|EmbeddedPkg/Library/NonCoherentDmaLib/NonCoherentDmaLib.inf
+  BootManagerLib|RuyiPlatformPkg/Library/BootManagerLib/BootManagerLib.inf
+  BootProgressLib|RuyiPlatformPkg/Library/BootProgressLib/BootProgressLib.inf
+  BmpSupportLib|MdeModulePkg/Library/BaseBmpSupportLib/BaseBmpSupportLib.inf
+  BootLogoLib|MdeModulePkg/Library/BootLogoLib/BootLogoLib.inf
+  NetworkBootConfigLib|RuyiPlatformPkg/Library/PlatformNetworkBootConfigLib/PlatformNetworkBootConfigLib.inf
+  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLibNull/PciGopLoaderLibNull.inf
+  PlatformBootPolicyLib|RuyiPlatformPkg/Library/DefaultBootPolicyLib/DefaultBootPolicyLib.inf
+  ResetSystemLib|OvmfPkg/RiscVVirt/Library/ResetSystemLib/BaseResetSystemLib.inf
+
+[LibraryClasses.common.DXE_DRIVER]
+  PlatformBootManagerLib|RuyiPlatformPkg/Library/BdsBootManagerLib/BdsBootManagerLib.inf
+
+[LibraryClasses.common.DXE_RUNTIME_DRIVER]
+  DebugLib|MdePkg/Library/DxeRuntimeDebugLibSerialPort/DxeRuntimeDebugLibSerialPort.inf
+
+[PcdsFixedAtBuild]
+  gUefiCpuPkgTokenSpaceGuid.PcdRiscVRequireMmu|TRUE
+  gUefiCpuPkgTokenSpaceGuid.PcdCpuRiscVMmuMaxSatpMode|9
+  # Zicbom and Svpbmt on SG2044.
+  gEfiMdePkgTokenSpaceGuid.PcdRiscVFeatureOverride|0x5
+  gUefiRiscVPlatformPkgTokenSpaceGuid.PcdRiscVPeiBootEnable|FALSE
+  gUefiRiscVPlatformPkgTokenSpaceGuid.PcdForceNoAcpi|TRUE
+  gUefiRiscVPlatformPkgTokenSpaceGuid.PcdTemporaryRamBase64|0x84000000
+  gUefiRiscVPlatformPkgTokenSpaceGuid.PcdTemporaryRamSize|0x02000000
+  gUefiCpuPkgTokenSpaceGuid.PcdPeiTemporaryRamStackSize|0x10000
+  gEfiMdeModulePkgTokenSpaceGuid.PcdVariableStoreSize|0x40000
+  gEfiMdeModulePkgTokenSpaceGuid.PcdMaxVariableSize|0x2000
+  gEfiMdeModulePkgTokenSpaceGuid.PcdResetOnMemoryTypeInformationChange|FALSE
+  gEfiMdePkgTokenSpaceGuid.PcdUartDefaultBaudRate|115200
+  gEfiMdePkgTokenSpaceGuid.PcdDefaultTerminalType|4
+  gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerMenuFile|{0x21,0xaa,0x2c,0x46,0x14,0x76,0x03,0x45,0x83,0x6e,0x8a,0xb6,0xf4,0x66,0x23,0x31}
+
+[PcdsDynamicDefault]
+  gEfiNetworkPkgTokenSpaceGuid.PcdIPv4PXESupport|0
+  gEfiNetworkPkgTokenSpaceGuid.PcdIPv6PXESupport|0
+  gEfiNetworkPkgTokenSpaceGuid.PcdIPv4HttpSupport|FALSE
+  gEfiNetworkPkgTokenSpaceGuid.PcdIPv6HttpSupport|FALSE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable|TRUE
+
+[PcdsDynamicHii]
+  gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|L"Timeout"|gEfiGlobalVariableGuid|0x0|5
+
+[BuildOptions]
+  GCC:*_GCC_RISCV64_GENFW_FLAGS = -z
+  GCC:*_GCC_RISCV64_CC_FLAGS = -ffile-prefix-map=$(MODULE_DIR)=$(MODULE_RELATIVE_DIR)
+
+[BuildOptions.common.EDKII.DXE_CORE, BuildOptions.common.EDKII.DXE_DRIVER, BuildOptions.common.EDKII.DXE_RUNTIME_DRIVER, BuildOptions.common.EDKII.UEFI_DRIVER, BuildOptions.common.EDKII.UEFI_APPLICATION]
+  GCC:*_*_*_DLINK_FLAGS = -z common-page-size=0x1000
+
+[Components]
+  SophgoPlatformPkg/Drivers/Sg2042MmcDxe/Sg2042MmcDxe.inf
+  RuyiPlatformPkg/Drivers/NonDiscoverablePciDeviceDxe/NonDiscoverablePciDeviceDxe.inf
+  MdeModulePkg/Bus/Pci/SdMmcPciHcDxe/SdMmcPciHcDxe.inf
+  MdeModulePkg/Bus/Sd/SdDxe/SdDxe.inf
+  MdeModulePkg/Bus/Sd/EmmcDxe/EmmcDxe.inf
+  MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf

@@ -1,0 +1,18 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044MmcClockLib
+  FILE_GUID = 5f56236f-2e07-4f44-a118-364e0dcd5b96
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = SophgoMmcClockLib
+[Sources]
+  Clock.c
+[Packages]
+  MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
+[LibraryClasses]
+  CpuMmioAddressLib
+  FdtHardwareLib
+  FdtLib
+  IoLib

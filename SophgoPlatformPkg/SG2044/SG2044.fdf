@@ -1,0 +1,78 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[FD.SG2044]
+BaseAddress = 0x80200000|gUefiRiscVPlatformPkgTokenSpaceGuid.PcdRiscVFdBaseAddress64
+Size = 0x800000|gUefiRiscVPlatformPkgTokenSpaceGuid.PcdRiscVFirmwareFdSize
+ErasePolarity = 1
+BlockSize = 0x1000
+NumBlocks = 0x800
+0x00000000|0x00800000
+gUefiRiscVPlatformPkgTokenSpaceGuid.PcdRiscVDxeMemFvBase64|gUefiRiscVPlatformPkgTokenSpaceGuid.PcdRiscVDxeMemFvSize
+FV = COMPACT
+
+[FV.COMPACT]
+FvAlignment = 16
+ERASE_POLARITY = 1
+MEMORY_MAPPED = TRUE
+WRITE_ENABLED_CAP = TRUE
+WRITE_STATUS = TRUE
+READ_ENABLED_CAP = TRUE
+READ_STATUS = TRUE
+FvNameGuid = 47555391-97c7-4e2e-b9ac-9dac8c6fba78
+INF UefiCpuPkg/SecCore/SecCoreNative.inf
+FILE FV_IMAGE = a2180190-e29d-485e-8435-09e7bc784cfb {
+  SECTION GUIDED EE4E5898-3914-4259-9D6E-DC7BD79403CF PROCESSING_REQUIRED = TRUE {
+    SECTION FV_IMAGE = DXEFV
+  }
+}
+
+[FV.DXEFV]
+FvAlignment = 16
+ERASE_POLARITY = 1
+MEMORY_MAPPED = TRUE
+WRITE_ENABLED_CAP = TRUE
+WRITE_STATUS = TRUE
+READ_ENABLED_CAP = TRUE
+READ_STATUS = TRUE
+FvNameGuid = 09248225-ddab-4886-a03a-281efdf4de52
+APRIORI DXE {
+  INF MdeModulePkg/Universal/DevicePathDxe/DevicePathDxe.inf
+  INF MdeModulePkg/Universal/PCD/Dxe/Pcd.inf
+  INF MdeModulePkg/Universal/ReportStatusCodeRouter/RuntimeDxe/ReportStatusCodeRouterRuntimeDxe.inf
+  INF MdeModulePkg/Universal/StatusCodeHandler/RuntimeDxe/StatusCodeHandlerRuntimeDxe.inf
+}
+!include Silicon/RISC-V/RiscV.fdf.inc
+INF SophgoPlatformPkg/Drivers/Sg2042MmcDxe/Sg2042MmcDxe.inf
+INF RuyiPlatformPkg/Drivers/NonDiscoverablePciDeviceDxe/NonDiscoverablePciDeviceDxe.inf
+INF MdeModulePkg/Bus/Pci/SdMmcPciHcDxe/SdMmcPciHcDxe.inf
+INF MdeModulePkg/Bus/Sd/SdDxe/SdDxe.inf
+INF MdeModulePkg/Bus/Sd/EmmcDxe/EmmcDxe.inf
+INF MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
+
+[Rule.Common.SEC]
+  FILE SEC = $(NAMED_GUID) RELOCS_STRIPPED {
+    PE32 PE32 Align=4K $(INF_OUTPUT)/$(MODULE_NAME).efi
+  }
+[Rule.Common.DXE_CORE]
+  FILE DXE_CORE = $(NAMED_GUID) {
+    PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
+  }
+[Rule.Common.DXE_DRIVER]
+  FILE DRIVER = $(NAMED_GUID) {
+    DXE_DEPEX DXE_DEPEX Optional $(INF_OUTPUT)/$(MODULE_NAME).depex
+    PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
+  }
+[Rule.Common.DXE_RUNTIME_DRIVER]
+  FILE DRIVER = $(NAMED_GUID) {
+    DXE_DEPEX DXE_DEPEX Optional $(INF_OUTPUT)/$(MODULE_NAME).depex
+    PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
+  }
+[Rule.Common.UEFI_DRIVER]
+  FILE DRIVER = $(NAMED_GUID) {
+    DXE_DEPEX DXE_DEPEX Optional $(INF_OUTPUT)/$(MODULE_NAME).depex
+    PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
+  }
+[Rule.Common.UEFI_APPLICATION]
+  FILE APPLICATION = $(NAMED_GUID) {
+    UI STRING = "$(MODULE_NAME)"
+    PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
+  }
