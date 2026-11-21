@@ -35,6 +35,7 @@
   Sg2042SpiNorLib|SophgoPlatformPkg/Library/Sg2042SpiNorLib/Sg2042SpiNorLib.inf
   CpuMmioAddressLib|SophgoPlatformPkg/Library/Sg2042MmioAddressLib/Sg2042MmioAddressLib.inf
   Sg2042MacLib|SophgoPlatformPkg/Library/Sg2042MacLib/Sg2042MacLib.inf
+  SophgoMmcClockLib|SophgoPlatformPkg/Library/Sg2042MmcClockLib/Sg2042MmcClockLib.inf
   Sg2042ClockLib|SophgoPlatformPkg/Library/Sg2042ClockLib/Sg2042ClockLib.inf
   Rtl812xSnpLib|RuyiPlatformPkg/Library/Rtl812xSnpLib/Rtl812xSnpLib.inf
   Rtl812xPacketsLib|RuyiPlatformPkg/Library/Rtl812xPacketsLib/Rtl812xPacketsLib.inf

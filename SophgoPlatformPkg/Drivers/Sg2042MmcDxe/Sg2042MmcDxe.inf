@@ -14,7 +14,7 @@
   RuyiPlatformPkg/RuyiPlatformPkg.dec
 [LibraryClasses]
   CpuMmioAddressLib
-  Sg2042ClockLib
+  SophgoMmcClockLib
   TimerLib
   BaseLib
   IoLib

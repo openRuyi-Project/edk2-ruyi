@@ -6,7 +6,7 @@
 #include <Library/FdtHardwareLib.h>
 #include <Library/FdtLib.h>
 #include <Library/IoLib.h>
-#include <Library/Sg2042ClockLib.h>
+#include <Library/SophgoMmcClockLib.h>
 #include <Library/TimerLib.h>
 #include <Library/NonDiscoverableDeviceRegistrationLib.h>
 #include <Library/UefiBootServicesTableLib.h>
@@ -108,15 +108,9 @@ Sg2042MmcEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   RUYI_BOARD_INFO Info;
   EFI_HANDLE Override = NULL;
   INT32 Node = -1, Length;
-  UINTN Gates, Size;
+  UINTN Size;
   EFI_STATUS Status = FdtBoardInfoGet (&Info, &Fdt);
   if (EFI_ERROR (Status)) { return Status; }
-  INT32 Cg = FdtNodeOffsetByCompatible (Fdt, -1, "sophgo,sg2042-clkgen");
-  Status = FdtGetMmio (Fdt, Cg, 0, 8, &Gates, &Size);
-  if (EFI_ERROR (Status)) { return Status; }
-  Status = FdtMapMmio (Gates, Size);
-  if (EFI_ERROR (Status)) { return Status; }
-  Gates = CpuMmioAddress (Gates);
   Status = gBS->InstallProtocolInterface (&Override, &gEdkiiSdMmcOverrideProtocolGuid, EFI_NATIVE_INTERFACE, &mOverride);
   if (EFI_ERROR (Status)) { return Status; }
   while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "sophgo,sg2042-dwcmshc")) >= 0) {
@@ -129,9 +123,6 @@ Sg2042MmcEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
     if (Bits != 1 && Bits != 4 && Bits != 8) { continue; }
     Port->BusWidth = (UINT8)Bits;
     Port->Embedded = FdtGetProp (Fdt, Node, "non-removable", NULL) != NULL;
-    UINT64 Rate = Sg2042GetClockRate (Fdt, Port->Embedded ? Sg2042EmmcClock : Sg2042SdClock);
-    if (Rate == 0) { continue; }
-    Port->BaseClockMHz = (UINT32)((Rate + 999999) / 1000000);
     Port->Slot.NoMmc = FdtGetProp (Fdt, Node, "no-mmc", NULL) != NULL;
     Port->Slot.NoSd = FdtGetProp (Fdt, Node, "no-sd", NULL) != NULL;
     Port->Slot.NoSdio = FdtGetProp (Fdt, Node, "no-sdio", NULL) != NULL;
@@ -141,7 +132,8 @@ Sg2042MmcEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
     if (EFI_ERROR (Status)) { continue; }
     Status = FdtMapMmio (Port->Base, Size);
     if (EFI_ERROR (Status)) { continue; }
-    MmioOr32 (Gates + 4, Port->Embedded ? (BIT2 | BIT3 | BIT4) : (BIT5 | BIT6 | BIT7));
+    Status = SophgoMmcEnableClock (Fdt, Port->Embedded, &Port->BaseClockMHz);
+    if (EFI_ERROR (Status)) { continue; }
     Status = RegisterNonDiscoverableMmioDevice (NonDiscoverableDeviceTypeSdhci,
               NonDiscoverableDeviceDmaTypeNonCoherent, NULL, &Port->Handle, 1, Port->Base, Size);
     if (!EFI_ERROR (Status)) { mCount++; }
