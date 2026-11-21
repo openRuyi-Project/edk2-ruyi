@@ -26,10 +26,12 @@
   gEfiFaultTolerantWriteProtocolGuid
   gEfiFirmwareVolumeBlockProtocolGuid
 [Guids]
+  gEfiEventExitBootServicesGuid
   gEdkiiNvVarStoreFormattedGuid
   gEfiEventVirtualAddressChangeGuid
   gRuyiNvFvbReadyGuid
 [Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableBase64
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingBase64
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareBase64

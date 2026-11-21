@@ -17,3 +17,5 @@
 [Guids]
   gEfiSystemNvDataFvGuid
   gEfiAuthenticatedVariableGuid
+  gEfiVariableGuid
+  gEdkiiWorkingBlockSignatureGuid

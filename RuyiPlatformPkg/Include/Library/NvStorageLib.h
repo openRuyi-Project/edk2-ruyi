@@ -13,3 +13,16 @@ NvStorageInstall (
   UINT32                   FlashOffset,
   NV_FLASH_VIRTUAL_CHANGE   ConvertFlash
   );
+
+// Install a store with the supplied media layout. Preserve an unrecognized
+// non-erased volume when ReformatInvalid is FALSE. Set BootOnlyWrites when
+// the OS takes ownership of the flash controller after ExitBootServices.
+EFI_STATUS
+NvStorageInstallLayout (
+  CONST NV_FLASH_OPS       *Flash,
+  UINT32                   FlashOffset,
+  NV_FLASH_VIRTUAL_CHANGE  ConvertFlash,
+  CONST NV_FVB_LAYOUT      *Layout,
+  BOOLEAN                  ReformatInvalid,
+  BOOLEAN                  BootOnlyWrites
+  );

@@ -15,6 +15,7 @@
 
 STATIC NV_FLASH_VIRTUAL_CHANGE mConvertFlash;
 STATIC NV_FVB      mFvb;
+STATIC NV_FVB_LAYOUT mLayout;
 STATIC EFI_HANDLE  mHandle;
 STATIC EFI_EVENT   mFtwEvent;
 STATIC VOID        *mFtwRegistration;
@@ -54,6 +55,13 @@ VirtualAddressChange (
 }
 
 STATIC VOID EFIAPI
+LockBootStore (EFI_EVENT Event, VOID *Context)
+{
+  mFvb.Attributes &= ~EFI_FVB2_WRITE_STATUS;
+  mFvb.WriteLocked = TRUE;
+}
+
+STATIC VOID EFIAPI
 FtwReady (
   EFI_EVENT  Event,
   VOID       *Context
@@ -76,8 +84,13 @@ FtwReady (
   // result before allowing VariableRuntimeDxe to cache the variable store.
   NV_FLASH_OPS  Ops     = mFvb.Flash;
   VOID          *Mirror = mFvb.Mirror;
-  EFI_STATUS    Status  = NvFvbInitialize (&mFvb, Mirror, &Ops, mFvb.FlashOffset);
+  EFI_STATUS    Status  = NvFvbInitializeLayout (&mFvb, Mirror, &Ops, mFvb.FlashOffset, &mLayout);
 
+  if (EFI_ERROR (Status) && mLayout.VendorHeader) {
+    // Recovery did not yield a valid primary. Leave NOR alone and allow BDS.
+    LockBootStore (NULL, NULL);
+    Status = PcdSetBoolS (PcdEmuVariableNvModeEnable, TRUE);
+  }
   if (!EFI_ERROR (Status)) {
     Status = gBS->InstallProtocolInterface (
                     &mHandle,
@@ -96,37 +109,53 @@ FtwReady (
 }
 
 EFI_STATUS
-NvStorageInstall (
+NvStorageInstallLayout (
   CONST NV_FLASH_OPS       *Flash,
   UINT32                   FlashOffset,
-  NV_FLASH_VIRTUAL_CHANGE   ConvertFlash
+  NV_FLASH_VIRTUAL_CHANGE   ConvertFlash,
+  CONST NV_FVB_LAYOUT       *Layout,
+  BOOLEAN                   ReformatInvalid,
+  BOOLEAN                   BootOnlyWrites
   )
 {
   EFI_STATUS Status;
-  EFI_EVENT VirtualEvent = NULL;
-  UINTN Pages = EFI_SIZE_TO_PAGES (NV_TOTAL_SIZE);
+  EFI_EVENT VirtualEvent = NULL, ExitEvent = NULL;
+  if (!Layout || !Layout->VariableSize || !Layout->WorkingSize || !Layout->SpareSize ||
+      (Layout->WorkingSize & (Layout->WorkingSize - 1)) ||
+      ((Layout->VariableSize | Layout->WorkingSize | Layout->SpareSize) % NV_BLOCK_SIZE)) {
+    return EFI_INVALID_PARAMETER;
+  }
+  UINT64 TotalSize = (UINT64)Layout->VariableSize + Layout->WorkingSize + Layout->SpareSize;
+  if (TotalSize > MAX_UINT32 || FlashOffset > MAX_UINT32 - TotalSize) { return EFI_INVALID_PARAMETER; }
+  UINTN Pages = EFI_SIZE_TO_PAGES (TotalSize);
 
   if (!Flash || !Flash->Read || !Flash->Program || !Flash->Erase) {
     return EFI_INVALID_PARAMETER;
   }
   if (mHandle) { return EFI_ALREADY_STARTED; }
+  mLayout = *Layout;
   mConvertFlash = ConvertFlash;
 
-  VOID  *Mirror = AllocateAlignedRuntimePages (Pages, NV_WORKING_SIZE);
+  VOID  *Mirror = AllocateAlignedRuntimePages (Pages, Layout->WorkingSize);
 
   if (!Mirror) {
     return EFI_OUT_OF_RESOURCES;
   }
 
-  Status = NvFvbInitialize (&mFvb, Mirror, Flash, FlashOffset);
-  if (EFI_ERROR (Status) && (Status != EFI_VOLUME_CORRUPTED)) {
+  Status = NvFvbInitializeLayout (&mFvb, Mirror, Flash, FlashOffset, &mLayout);
+  if ((Status == EFI_VOLUME_CORRUPTED) && !ReformatInvalid &&
+      NvFvbHasPendingReclaim (&mFvb, &mLayout)) {
+    // Publish the block interface now; FtwReady validates the repaired FV.
+    Status = EFI_SUCCESS;
+  }
+  if (EFI_ERROR (Status) && (Status != EFI_VOLUME_CORRUPTED || !ReformatInvalid)) {
     DEBUG ((DEBUG_ERROR, "NV storage initialization failed: %r\n", Status));
     goto Error;
   }
 
   if (Status == EFI_VOLUME_CORRUPTED) {
     DEBUG ((DEBUG_WARN, "NV store header invalid; erasing and initializing\n"));
-    for (UINT32 Offset = 0; Offset < NV_TOTAL_SIZE; Offset += NV_BLOCK_SIZE) {
+    for (UINT32 Offset = 0; Offset < TotalSize; Offset += NV_BLOCK_SIZE) {
       Status = Flash->Erase (Flash->Context, FlashOffset + Offset);
       if (EFI_ERROR (Status)) {
         DEBUG ((DEBUG_ERROR, "NV store erase failed at 0x%08x: %r\n",
@@ -136,7 +165,7 @@ NvStorageInstall (
     }
 
     // Reload the erased region and write a fresh variable-store header.
-    Status = NvFvbInitialize (&mFvb, Mirror, Flash, FlashOffset);
+    Status = NvFvbInitializeLayout (&mFvb, Mirror, Flash, FlashOffset, &mLayout);
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_ERROR, "NV store initialization failed: %r\n", Status));
       goto Error;
@@ -145,13 +174,13 @@ NvStorageInstall (
 
   Status = PcdSet64S (PcdFlashNvStorageVariableBase64, (UINTN)Mirror);
   if (!EFI_ERROR (Status)) {
-    Status = PcdSet64S (PcdFlashNvStorageFtwWorkingBase64, (UINTN)Mirror + NV_VARIABLE_SIZE);
+    Status = PcdSet64S (PcdFlashNvStorageFtwWorkingBase64, (UINTN)Mirror + Layout->VariableSize);
   }
 
   if (!EFI_ERROR (Status)) {
     Status = PcdSet64S (
                PcdFlashNvStorageFtwSpareBase64,
-               (UINTN)Mirror + NV_VARIABLE_SIZE + NV_WORKING_SIZE
+               (UINTN)Mirror + Layout->VariableSize + Layout->WorkingSize
                );
   }
 
@@ -159,6 +188,11 @@ NvStorageInstall (
     goto Error;
   }
 
+  if (BootOnlyWrites) {
+    Status = gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_NOTIFY, LockBootStore, NULL,
+                                 &gEfiEventExitBootServicesGuid, &ExitEvent);
+    if (EFI_ERROR (Status)) { goto Error; }
+  }
   Status = gBS->CreateEventEx (
                   EVT_NOTIFY_SIGNAL,
                   TPL_NOTIFY,
@@ -172,7 +206,7 @@ NvStorageInstall (
   }
 
   mPath.Memory.StartingAddress = (UINTN)Mirror;
-  mPath.Memory.EndingAddress   = (UINTN)Mirror + NV_TOTAL_SIZE - 1;
+  mPath.Memory.EndingAddress   = (UINTN)Mirror + TotalSize - 1;
   mFtwEvent                    = EfiCreateProtocolNotifyEvent (
                                    &gEfiFaultTolerantWriteProtocolGuid,
                                    TPL_CALLBACK,
@@ -200,6 +234,7 @@ NvStorageInstall (
   }
 
 Error:
+  if (ExitEvent) { gBS->CloseEvent (ExitEvent); }
   if (mFtwEvent) {
     gBS->CloseEvent (mFtwEvent);
     mFtwEvent = NULL;
@@ -211,4 +246,13 @@ Error:
 
   FreeAlignedPages (Mirror, Pages);
   return Status;
+}
+
+EFI_STATUS
+NvStorageInstall (
+  CONST NV_FLASH_OPS *Flash, UINT32 FlashOffset, NV_FLASH_VIRTUAL_CHANGE ConvertFlash
+  )
+{
+  STATIC CONST NV_FVB_LAYOUT Layout = NV_DEFAULT_LAYOUT;
+  return NvStorageInstallLayout (Flash, FlashOffset, ConvertFlash, &Layout, TRUE, FALSE);
 }

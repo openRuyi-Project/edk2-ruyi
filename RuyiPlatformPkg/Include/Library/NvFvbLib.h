@@ -37,8 +37,18 @@ typedef struct {
 } NV_FLASH_OPS;
 
 typedef struct {
+  UINT32   VariableSize;
+  UINT32   WorkingSize;
+  UINT32   SpareSize;
+  BOOLEAN  VendorHeader;
+} NV_FVB_LAYOUT;
+
+#define NV_DEFAULT_LAYOUT  { NV_VARIABLE_SIZE, NV_WORKING_SIZE, NV_SPARE_SIZE, FALSE }
+
+typedef struct {
   UINT32                                 Signature;
   UINT32                                 FlashOffset;
+  UINT32                                 Blocks;
   EFI_FIRMWARE_VOLUME_BLOCK2_PROTOCOL    Protocol;
   NV_FLASH_OPS                           Flash;
   UINT8                                  *Mirror;
@@ -60,5 +70,17 @@ NvFvbInitialize (
   CONST NV_FLASH_OPS  *Flash,
   UINT32              FlashOffset
   );
+
+EFI_STATUS
+NvFvbInitializeLayout (
+  NV_FVB               *Fvb,
+  VOID                 *Mirror,
+  CONST NV_FLASH_OPS   *Flash,
+  UINT32               FlashOffset,
+  CONST NV_FVB_LAYOUT  *Layout
+  );
+
+BOOLEAN
+NvFvbHasPendingReclaim (CONST NV_FVB *Fvb, CONST NV_FVB_LAYOUT *Layout);
 
 #endif
