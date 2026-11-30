@@ -6,14 +6,21 @@
   MODULE_TYPE = BASE
   LIBRARY_CLASS = Sg2042MacLib
 [Sources]
+  Gmac.c
   Mac.c
   Pci.c
 [Packages]
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
   CryptoPkg/CryptoPkg.dec
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   SophgoPlatformPkg/SophgoPlatformPkg.dec
 [LibraryClasses]
+  CpuMmioAddressLib
+  DebugLib
+  FdtHardwareLib
+  FdtLib
+  IoLib
   BaseCryptLib
   DevicePathLib
   BaseMemoryLib

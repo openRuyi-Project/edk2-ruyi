@@ -14,12 +14,19 @@
   DEFINE DEBUG_ON_SERIAL_PORT = TRUE
   DEFINE HTTP_BOOT_ENABLE = FALSE
 
+!include RuyiPlatformPkg/NetworkDefines.dsc.inc
 !include Silicon/RISC-V/RiscV.dsc.inc
 !include RuyiPlatformPkg/Firmware.dsc.inc
 !include RuyiPlatformPkg/Debug.dsc.inc
 !include RuyiPlatformPkg/Console.dsc.inc
 
 [LibraryClasses]
+  EqosLib|RuyiPlatformPkg/Library/EqosLib/EqosLib.inf
+  EqosPlatformLib|SophgoPlatformPkg/Library/Sg2044EqosPlatformLib/Sg2044EqosPlatformLib.inf
+  EqosBoardMacLib|SophgoPlatformPkg/Library/Sg2044EqosMacLib/Sg2044EqosMacLib.inf
+  SnpAdapterInfoLib|RuyiPlatformPkg/Library/SnpAdapterInfoLib/SnpAdapterInfoLib.inf
+  CpuConfigLib|RuyiPlatformPkg/Library/CpuConfigLibNull/CpuConfigLibNull.inf
+  MemoryConfigLib|RuyiPlatformPkg/Library/MemoryConfigLibNull/MemoryConfigLibNull.inf
   Sg2044BootFlashLib|SophgoPlatformPkg/Library/Sg2044BootFlashLib/Sg2044BootFlashLib.inf
   CorebootImageLib|RuyiPlatformPkg/Library/CorebootImageLib/CorebootImageLib.inf
   FirmwareUpdateLib|RuyiPlatformPkg/Library/FirmwareUpdateLib/FirmwareUpdateLib.inf
@@ -61,6 +68,8 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdPciDegradeResourceForOptionRom|FALSE
 
 [PcdsFixedAtBuild]
+  gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable|FALSE
+  gEfiMdePkgTokenSpaceGuid.PcdEnforceSecureRngAlgorithms|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableSize|0x10000
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingSize|0x10000
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareSize|0x10000
@@ -91,6 +100,9 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingBase64|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareBase64|0
 
+[PcdsDynamicExDefault]
+  gMauPkgTokenSpaceGuid.PcdMauEmulationEnabled|FALSE
+
 [PcdsDynamicHii]
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|L"Timeout"|gEfiGlobalVariableGuid|0x0|5
 
@@ -112,7 +124,11 @@
       NULL|MdeModulePkg/Library/LzmaCustomDecompressLib/LzmaCustomDecompressLib.inf
   }
 
+  SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
   SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
+  RuyiPlatformPkg/Drivers/EqosSnpDxe/EqosSnpDxe.inf
+  RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf
+  RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf
   SophgoPlatformPkg/Drivers/Sg2042MacDxe/Sg2042MacDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044NvDxe/Sg2044NvDxe.inf
   MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf {
@@ -142,3 +158,5 @@
   MdeModulePkg/Bus/Sd/SdDxe/SdDxe.inf
   MdeModulePkg/Bus/Sd/EmmcDxe/EmmcDxe.inf
   MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
+
+!include NetworkPkg/Network.dsc.inc

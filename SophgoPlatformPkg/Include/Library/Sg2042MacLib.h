@@ -3,6 +3,9 @@
 #include <Uefi.h>
 #include <Protocol/PciIo.h>
 
+EFI_STATUS
+SgGmacAddress (CONST VOID *Fdt, INT32 Node, BOOLEAN Sg2044, UINT8 Mac[6]);
+
 BOOLEAN
 Sg2042ValidMac (CONST UINT8 Mac[6]);
 

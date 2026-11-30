@@ -323,10 +323,13 @@ EqosPhyConfigure (
     return Status;
   }
 
-  // Advertise 10/100 and 1000 full-duplex; never claim a link before negotiation.
-  Status = Modify (P, 4, 0x0fe0, 0x0de0);
+  // Clause 22 ANAR: retain pause advertisement and match the MAC clock rates.
+  UINT16 Advertise = BIT10 | BIT11;
+  if (P->LinkSpeeds & EQOS_SPEED_10)  { Advertise |= BIT5 | BIT6; }
+  if (P->LinkSpeeds & EQOS_SPEED_100) { Advertise |= BIT7 | BIT8; }
+  Status = Modify (P, 4, 0x0fe0, Advertise);
   if (!EFI_ERROR (Status)) {
-    Status = Modify (P, 9, BIT8 | BIT9, BIT9);
+    Status = Modify (P, 9, BIT8 | BIT9, (P->LinkSpeeds & EQOS_SPEED_1000) ? BIT9 : 0);
   }
 
   if (!EFI_ERROR (Status)) {

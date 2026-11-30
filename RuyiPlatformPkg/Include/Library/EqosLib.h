@@ -3,13 +3,18 @@
 #define EQOS_LIB_H
 #include <Uefi.h>
 
+#define EQOS_SPEED_10    BIT0
+#define EQOS_SPEED_100   BIT1
+#define EQOS_SPEED_1000  BIT2
+#define EQOS_ALL_SPEEDS  (EQOS_SPEED_10 | EQOS_SPEED_100 | EQOS_SPEED_1000)
+
 typedef struct {
   CONST VOID *Fdt;
   INT32 Node, PhyNode;
   UINTN Base;
   UINT32 PhyAddress, AssertUs, DeassertUs, PhyId, CsrRate;
   UINT32 DmaBusMode;
-  UINT8 MdioRange, DelayFlags, AddressBits;
+  UINT8 MdioRange, DelayFlags, AddressBits, LinkSpeeds;
   BOOLEAN Aldps, DisableClkout, Owned, Ready, PhyConfigured, Faulted;
   EFI_STATUS Error, RestoreError;
 } EQOS_PORT;

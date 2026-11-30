@@ -137,6 +137,7 @@ Parse (CONST VOID *Fdt, INT32 Node, EIC_EQOS_PORT *Hw)
   Group = FdtNodeOffsetByPhandle (Fdt, Value);
   Status = Cell (Fdt, Group, "snps,rd_osr_lmt", &Value);
   if (EFI_ERROR (Status) || Value > 15) { return EFI_UNSUPPORTED; }
+  P->LinkSpeeds = EQOS_ALL_SPEEDS;
   P->DmaBusMode = (Value << 16) | BIT11; // Extended DMA addressing.
   Status = Cell (Fdt, Group, "snps,wr_osr_lmt", &Value);
   if (EFI_ERROR (Status) || Value > 15) { return EFI_UNSUPPORTED; }

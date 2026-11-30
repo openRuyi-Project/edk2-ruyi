@@ -81,6 +81,7 @@ Parse (
   }
 
   ZeroMem (Port, sizeof (*Port));
+  Port->LinkSpeeds = EQOS_ALL_SPEEDS;
   Port->DmaBusMode = (0xfU << 24) | (0xfU << 16) | BIT11 | BIT3 | BIT2 | BIT1;
   Port->Fdt  = Fdt;
   Port->Node = Node;

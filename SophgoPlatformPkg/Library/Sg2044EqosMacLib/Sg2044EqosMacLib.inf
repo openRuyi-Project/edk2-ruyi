@@ -1,0 +1,19 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044EqosMacLib
+  FILE_GUID = 7e46ae4c-0e93-459f-88e0-c1703c37a14a
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = EqosBoardMacLib
+[Sources]
+  Mac.c
+[Packages]
+  MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
+[LibraryClasses]
+  Sg2042MacLib
+[Protocols]
+  gEfiVariableWriteArchProtocolGuid
+[Depex]
+  gEfiVariableWriteArchProtocolGuid

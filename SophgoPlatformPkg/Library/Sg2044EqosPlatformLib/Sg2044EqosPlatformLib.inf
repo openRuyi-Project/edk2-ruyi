@@ -1,0 +1,21 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044EqosPlatformLib
+  FILE_GUID = 447a03a4-d61f-4d7a-9ccf-e11bfd673f24
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = EqosPlatformLib
+[Sources]
+  Platform.c
+[Packages]
+  MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  FdtHardwareLib
+  FdtLib
+  IoLib
+  TimerLib
+  MemoryAllocationLib
