@@ -7,6 +7,7 @@
   LIBRARY_CLASS = PlatformFirmwareUpdateLib
 [Sources]
   Update.c
+  Program.c
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
