@@ -81,6 +81,7 @@
   K3HardwareLib|SpacemitPlatformPkg/Library/K3HardwareLib/K3HardwareLib.inf
   K3EcLib|SpacemitPlatformPkg/Library/K3EcLib/K3EcLib.inf
   EqosLib|RuyiPlatformPkg/Library/EqosLib/EqosLib.inf
+  EqosBoardMacLib|RuyiPlatformPkg/Library/AliasedEqosMacLib/AliasedEqosMacLib.inf
   EqosPlatformLib|SpacemitPlatformPkg/Library/K3EqosPlatformLib/K3EqosPlatformLib.inf
   DesignWarePciLib|SpacemitPlatformPkg/Library/DesignWarePciLib/DesignWarePciLib.inf
   PciSegmentLib|SpacemitPlatformPkg/Library/SpacemitPciSegmentLib/SpacemitPciSegmentLib.inf

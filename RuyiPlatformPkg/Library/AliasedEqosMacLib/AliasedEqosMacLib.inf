@@ -1,0 +1,16 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = AliasedEqosMacLib
+  FILE_GUID = a380473d-fbed-4833-955c-b1097b2447a6
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = EqosBoardMacLib
+[Sources]
+  Mac.c
+[Packages]
+  MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+[LibraryClasses]
+  FdtLib
+  PlatformMacAddressLib
+  PrintLib

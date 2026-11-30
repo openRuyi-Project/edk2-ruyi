@@ -57,6 +57,7 @@
   UsbDevicePlatformLib|EswinPlatformPkg/Library/Eic7700UsbDevicePlatformLib/Eic7700UsbDevicePlatformLib.inf
   Eic7700UsbLib|EswinPlatformPkg/Library/Eic7700UsbLib/Eic7700UsbLib.inf
   EqosLib|RuyiPlatformPkg/Library/EqosLib/EqosLib.inf
+  EqosBoardMacLib|RuyiPlatformPkg/Library/AliasedEqosMacLib/AliasedEqosMacLib.inf
   EqosPlatformLib|EswinPlatformPkg/Library/Eic7700EqosPlatformLib/Eic7700EqosPlatformLib.inf
   PlatformMacAddressLib|EswinPlatformPkg/Library/Eic7700MacLib/Eic7700MacLib.inf
   SnpAdapterInfoLib|RuyiPlatformPkg/Library/SnpAdapterInfoLib/SnpAdapterInfoLib.inf

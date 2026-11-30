@@ -25,6 +25,7 @@
   FastbootStorageLib|Include/Library/FastbootStorageLib.h
   UsbDevicePlatformLib|Include/Library/UsbDevicePlatformLib.h
   EqosLib|Include/Library/EqosLib.h
+  EqosBoardMacLib|Include/Library/EqosBoardMacLib.h
   EqosPlatformLib|Include/Library/EqosLib.h
   PlatformMacAddressLib|Include/Library/PlatformMacAddressLib.h
   SnpAdapterInfoLib|Include/Library/SnpAdapterInfoLib.h

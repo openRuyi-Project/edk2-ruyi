@@ -23,7 +23,7 @@
   EqosPlatformLib
   FdtHardwareLib
   MemoryAllocationLib
-  PlatformMacAddressLib
+  EqosBoardMacLib
   PrintLib
   SnpAdapterInfoLib
   UefiBootServicesTableLib
