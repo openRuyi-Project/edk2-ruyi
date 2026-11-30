@@ -9,12 +9,12 @@
 #include <Library/FdtHardwareLib.h>
 #include <Library/IoLib.h>
 #include <Library/PrintLib.h>
-#include <Library/Sg2042ClockLib.h>
+#include "Platform.h"
 #include <Library/HobLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 
 EFI_STATUS EFIAPI
-PublishSg2042Info (
+PublishSophgoInfo (
   EFI_HANDLE        Image,
   EFI_SYSTEM_TABLE  *SystemTable
   )
@@ -30,7 +30,7 @@ PublishSg2042Info (
   SMBIOS_TABLE_TYPE19     Range  = { 0 };
   EFI_HOB_GENERIC_HEADER  *Hob;
   CONST CHAR8             *SystemStrings[] = { "SOPHGO", NULL };
-  CONST CHAR8             *CpuStrings[]    = { "SoC", "T-Head", "SG2042 C920" };
+  CONST CHAR8             *CpuStrings[]    = { "SoC", "T-Head", mCpuName };
   CONST CHAR8             *MemoryStrings[] = { "Onboard DDR4" };
   CONST VOID              *Fdt;
   EFI_STATUS              Status;
@@ -81,7 +81,7 @@ PublishSg2042Info (
   Cpu.ProcessorType         = CentralProcessor;
   Cpu.ProcessorFamily       = ProcessorFamilyIndicatorFamily2;
   Cpu.ProcessorFamily2      = ProcessorFamilyRiscVRV64;
-  Info.CpuRate              = Sg2042GetClockRate (Fdt, Sg2042CpuClock);
+  Info.CpuRate              = CpuClock (Fdt);
   Cpu.CurrentSpeed          = (UINT16)MIN (Info.CpuRate / 1000000, MAX_UINT16);
   Cpu.Status                = 0x41;
   Cpu.CoreCount             = Cpu.ThreadCount = Cpu.EnabledCoreCount = (UINT8)Info.CoreCount;
@@ -99,20 +99,15 @@ PublishSg2042Info (
   Array.MemoryErrorCorrection        = MemoryErrorCorrectionUnknown;
   Array.MemoryErrorInformationHandle = 0xfffe;
   Array.MaximumCapacity = SIZE_128GB / SIZE_1KB;
-  Array.NumberOfMemoryDevices = 4;
+  Array.NumberOfMemoryDevices = mMemoryDevices;
   Status                      = RuyiSmbiosAddRecord (Smbios, &Array.Hdr, NULL, 0, &ArrayHandle);
   if (EFI_ERROR (Status)) {
     return Status;
   }
 
-  Status = FdtMapMmio (0x7030010000ULL, EFI_PAGE_SIZE);
-  if (EFI_ERROR (Status)) { return Status; }
-  UINT32 Geometry = MmioRead32 (CpuMmioAddress (0x7030010054ULL));
-  for (UINTN Slot = 0; Slot < 4; Slot++, Geometry >>= 8) {
-    UINTN Code = Geometry & 255;
-    if (Code != 41 && (Code < 4 || Code > 20)) { return EFI_COMPROMISED_DATA; }
-    MiB = Code == 41 ? 0 : LShiftU64 (1, 20 - Code);
-    AsciiSPrint (Locator, sizeof (Locator), "DDR channel %u", (UINT32)Slot);
+  for (UINTN Slot = 0; Slot < mMemoryDevices; Slot++) {
+    Status = MemoryDevice (Slot, Info.MemorySize, &MiB, &Memory, Locator, sizeof (Locator));
+    if (EFI_ERROR (Status)) { return Status; }
     MemoryStrings[0] = Locator;
     if (MiB > 0x7fffffff) {
       return EFI_UNSUPPORTED;
@@ -122,9 +117,6 @@ PublishSg2042Info (
     Memory.Hdr.Length                                        = sizeof (Memory);
     Memory.MemoryArrayHandle                                 = ArrayHandle;
     Memory.MemoryErrorInformationHandle                      = 0xfffe;
-    Memory.TotalWidth                                        = Memory.DataWidth = 64;
-    Memory.FormFactor                                        = MemoryFormFactorDimm;
-    Memory.MemoryType                                        = MemoryTypeDdr4;
     Memory.MemoryTechnology                                  = MemoryTechnologyDram;
     Memory.MemoryOperatingModeCapability.Bits.VolatileMemory = 1;
     Memory.VolatileSize                                      = MiB * SIZE_1MB;

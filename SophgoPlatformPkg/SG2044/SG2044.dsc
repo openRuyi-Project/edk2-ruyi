@@ -68,6 +68,7 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdPciDegradeResourceForOptionRom|FALSE
 
 [PcdsFixedAtBuild]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosEntryPointProvideMethod|0x2
   gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable|FALSE
   gEfiMdePkgTokenSpaceGuid.PcdEnforceSecureRngAlgorithms|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableSize|0x10000
@@ -125,6 +126,7 @@
   }
 
   SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
+  SophgoPlatformPkg/Drivers/Sg2042SmbiosDxe/Sg2044SmbiosDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
   RuyiPlatformPkg/Drivers/EqosSnpDxe/EqosSnpDxe.inf
   RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf

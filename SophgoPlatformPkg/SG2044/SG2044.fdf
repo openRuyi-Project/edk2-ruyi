@@ -43,6 +43,7 @@ APRIORI DXE {
 !include Silicon/RISC-V/RiscV.fdf.inc
 !include NetworkPkg/Network.fdf.inc
 INF SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
+INF SophgoPlatformPkg/Drivers/Sg2042SmbiosDxe/Sg2044SmbiosDxe.inf
 INF SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
 INF RuyiPlatformPkg/Drivers/EqosSnpDxe/EqosSnpDxe.inf
 INF RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf

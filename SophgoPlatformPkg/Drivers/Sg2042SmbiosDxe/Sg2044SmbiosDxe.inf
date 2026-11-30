@@ -1,0 +1,32 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044SmbiosDxe
+  FILE_GUID = ab61521b-e201-4600-aaf7-d42f6933ff8c
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = PublishSophgoInfo
+[Sources]
+  Smbios.c
+  Sg2044.c
+[Packages]
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+[LibraryClasses]
+  RuyiSmbiosLib
+  CpuMmioAddressLib
+  UefiDriverEntryPoint
+  BaseLib
+  FdtBoardInfoLib
+  IoLib
+  PrintLib
+  FdtHardwareLib
+  FdtLib
+  HobLib
+  UefiBootServicesTableLib
+[Protocols]
+  gEfiSmbiosProtocolGuid
+  gEfiCpuArchProtocolGuid
+[Depex]
+  gEfiSmbiosProtocolGuid AND gEfiCpuArchProtocolGuid

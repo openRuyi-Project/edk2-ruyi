@@ -1,0 +1,32 @@
+/** SPDX-License-Identifier: BSD-2-Clause-Patent */
+#include "Platform.h"
+#include <Library/BaseLib.h>
+#include <Library/CpuMmioAddressLib.h>
+#include <Library/FdtHardwareLib.h>
+#include <Library/IoLib.h>
+#include <Library/PrintLib.h>
+#include <Library/Sg2042ClockLib.h>
+
+CONST CHAR8 mCpuName[] = "SG2042 C920";
+CONST UINT16 mMemoryDevices = 4;
+
+UINT64 CpuClock (CONST VOID *Fdt)
+{
+  return Sg2042GetClockRate (Fdt, Sg2042CpuClock);
+}
+
+EFI_STATUS MemoryDevice (UINTN Slot, UINT64 Total, UINT64 *MiB, SMBIOS_TABLE_TYPE17 *Memory,
+                         CHAR8 *Locator, UINTN Size)
+{
+  EFI_STATUS Status = FdtMapMmio (0x7030010000ULL, EFI_PAGE_SIZE);
+  if (EFI_ERROR (Status)) { return Status; }
+  UINT32 Geometry = MmioRead32 (CpuMmioAddress (0x7030010054ULL));
+  UINT32 Code = (Geometry >> (8 * Slot)) & 255;
+  if (Code != 41 && (Code < 4 || Code > 20)) { return EFI_COMPROMISED_DATA; }
+  *MiB = Code == 41 ? 0 : LShiftU64 (1, 20 - Code);
+  AsciiSPrint (Locator, Size, "DDR channel %u", (UINT32)Slot);
+  Memory->TotalWidth = Memory->DataWidth = 64;
+  Memory->FormFactor = MemoryFormFactorDimm;
+  Memory->MemoryType = MemoryTypeDdr4;
+  return EFI_SUCCESS;
+}
