@@ -164,9 +164,13 @@ EqosDmaStart (
   }
 
   UINT32  Features = MmioRead32 (P->Base + MAC_HW_FEATURE1);
-  UINT32  TxFifo = 128U << ((Features >> MAC_TX_FIFO_SHIFT) & MAC_FIFO_SIZE_MASK), RxFifo = 128U << (Features & MAC_FIFO_SIZE_MASK);
+  UINT32 TxCode = (Features >> MAC_TX_FIFO_SHIFT) & MAC_FIFO_SIZE_MASK;
+  UINT32 RxCode = Features & MAC_FIFO_SIZE_MASK;
+  // FIFO capacity is 128 << code bytes. MTL takes 256-byte units minus one.
+  UINT32 TxSize = TxCode ? (1U << (TxCode - 1)) - 1 : MAX_UINT32;
+  UINT32 RxSize = RxCode ? (1U << (RxCode - 1)) - 1 : MAX_UINT32;
 
-  if ((TxFifo < 256) || (TxFifo > 32768) || (RxFifo < 256) || (RxFifo > 32768)) {
+  if (TxSize > (MTL_TXQ_SIZE_MASK >> MTL_TXQ_SIZE_SHIFT) || RxSize > (MTL_RXQ_SIZE_MASK >> MTL_RXQ_SIZE_SHIFT)) {
     EqosDmaFree (D);
     return EFI_UNSUPPORTED;
   }
@@ -174,9 +178,9 @@ EqosDmaStart (
   MmioAndThenOr32 (
     P->Base + MTL_TXQ_OPERATION,
     ~(MTL_TXQ_SIZE_MASK | MTL_TXQ_ENABLE_MASK),
-    ((TxFifo / 256 - 1) << MTL_TXQ_SIZE_SHIFT) | MTL_TXQ_ENABLE | MTL_TXQ_STORE_FORWARD
+    (TxSize << MTL_TXQ_SIZE_SHIFT) | MTL_TXQ_ENABLE | MTL_TXQ_STORE_FORWARD
     );
-  MmioAndThenOr32 (P->Base + MTL_RXQ_OPERATION, ~MTL_RXQ_SIZE_MASK, ((RxFifo / 256 - 1) << MTL_RXQ_SIZE_SHIFT) | MTL_RXQ_STORE_FORWARD);
+  MmioAndThenOr32 (P->Base + MTL_RXQ_OPERATION, ~MTL_RXQ_SIZE_MASK, (RxSize << MTL_RXQ_SIZE_SHIFT) | MTL_RXQ_STORE_FORWARD);
   MmioAndThenOr32 (P->Base + MAC_RXQ_CONTROL0, ~MAC_RXQ_ENABLE_MASK, MAC_RXQ_DCB_ENABLE);
   MmioAndThenOr32 (P->Base + DMA_CHANNEL_CONTROL, ~DMA_DESCRIPTOR_SKIP_MASK, DMA_PBL_X8); // Contiguous 16-byte UC descriptors, DSL=0.
   MmioAndThenOr32 (P->Base + DMA_TX_CONTROL, ~DMA_PBL_MASK, (DMA_BURST_LENGTH << DMA_PBL_SHIFT) | DMA_TX_SECOND_PACKET);
