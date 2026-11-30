@@ -20,6 +20,11 @@
 !include RuyiPlatformPkg/Console.dsc.inc
 
 [LibraryClasses]
+  Sg2042MacLib|SophgoPlatformPkg/Library/Sg2042MacLib/Sg2042MacLib.inf
+  BaseCryptLib|CryptoPkg/Library/BaseCryptLib/BaseCryptLib.inf
+  OpensslLib|CryptoPkg/Library/OpensslLib/OpensslLib.inf
+  IntrinsicLib|CryptoPkg/Library/IntrinsicLib/IntrinsicLib.inf
+  RngLib|MdePkg/Library/BaseRngLibNull/BaseRngLibNull.inf
   NvStorageLib|RuyiPlatformPkg/Library/NvStorageLib/NvStorageLib.inf
   NvFvbLib|RuyiPlatformPkg/Library/NvFvbLib/NvFvbLib.inf
   Sg2042SpiNorLib|SophgoPlatformPkg/Library/Sg2042SpiNorLib/Sg2042SpiNorLib.inf
@@ -34,8 +39,8 @@
   DmaLib|EmbeddedPkg/Library/NonCoherentDmaLib/NonCoherentDmaLib.inf
   BootManagerLib|RuyiPlatformPkg/Library/BootManagerLib/BootManagerLib.inf
   BootProgressLib|RuyiPlatformPkg/Library/BootProgressLib/BootProgressLib.inf
-  BmpSupportLib|MdeModulePkg/Library/BaseBmpSupportLib/BaseBmpSupportLib.inf
   BootLogoLib|MdeModulePkg/Library/BootLogoLib/BootLogoLib.inf
+  BmpSupportLib|MdeModulePkg/Library/BaseBmpSupportLib/BaseBmpSupportLib.inf
   NetworkBootConfigLib|RuyiPlatformPkg/Library/PlatformNetworkBootConfigLib/PlatformNetworkBootConfigLib.inf
   PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLibNull/PciGopLoaderLibNull.inf
   PlatformBootPolicyLib|RuyiPlatformPkg/Library/DefaultBootPolicyLib/DefaultBootPolicyLib.inf
@@ -71,6 +76,7 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerMenuFile|{0x21,0xaa,0x2c,0x46,0x14,0x76,0x03,0x45,0x83,0x6e,0x8a,0xb6,0xf4,0x66,0x23,0x31}
 
 [PcdsDynamicDefault]
+  gSg2042PlatformTokenSpaceGuid.PcdSg2042FlashUid|{0}|VOID*|16
   gEfiNetworkPkgTokenSpaceGuid.PcdIPv4PXESupport|0
   gEfiNetworkPkgTokenSpaceGuid.PcdIPv6PXESupport|0
   gEfiNetworkPkgTokenSpaceGuid.PcdIPv4HttpSupport|FALSE
@@ -92,6 +98,7 @@
 
 [Components]
   SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
+  SophgoPlatformPkg/Drivers/Sg2042MacDxe/Sg2042MacDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044NvDxe/Sg2044NvDxe.inf
   MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf {
     <LibraryClasses>

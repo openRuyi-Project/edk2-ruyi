@@ -19,7 +19,7 @@ EFI_STATUS
 Sg2042FallbackMac (CONST VOID *Port, UINTN PortSize, BOOLEAN Create, UINT8 Mac[6])
 {
   struct {
-    UINT8  Uid[16];
+    UINT64 Uid[2];
     UINT8  PortHash[SHA256_DIGEST_SIZE];
   } Key;
   UINT8   Hash[SHA256_DIGEST_SIZE];
@@ -47,12 +47,13 @@ Sg2042FallbackMac (CONST VOID *Port, UINTN PortSize, BOOLEAN Create, UINT8 Mac[6
                    !IsZeroBuffer (PcdGetPtr (PcdSg2042FlashUid), sizeof (Key.Uid));
   if (HasUid) {
     CopyMem (Key.Uid, PcdGetPtr (PcdSg2042FlashUid), sizeof (Key.Uid));
+  } else if (!Persistent || !Create) {
+    return EFI_NOT_READY;
   } else {
     EFI_RNG_PROTOCOL *Rng;
-    if (!Persistent || !Create) { return EFI_NOT_READY; }
     Status = gBS->LocateProtocol (&gEfiRngProtocolGuid, NULL, (VOID **)&Rng);
     if (EFI_ERROR (Status)) { return Status; }
-    Status = Rng->GetRNG (Rng, NULL, sizeof (Key.Uid), Key.Uid);
+    Status = Rng->GetRNG (Rng, NULL, sizeof (Key.Uid), (UINT8 *)Key.Uid);
     if (EFI_ERROR (Status)) { return Status; }
   }
 
