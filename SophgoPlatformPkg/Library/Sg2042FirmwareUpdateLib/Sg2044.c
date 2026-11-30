@@ -43,8 +43,11 @@ CheckImage (CONST UINT8 *Image, UINTN Size)
   CONST UINT8 *Rom = Image + SG2044_COREBOOT;
   EFI_STATUS Status = ValidateRomMap (Rom);
   if (EFI_ERROR (Status)) { return Status; }
-  return CorebootImageValidateDtb (Rom + CBFS_OFFSET, SIZE_8MB - CBFS_OFFSET, &Layout,
-                                   "sg2044-sophgo-srd3-10.dtb");
+  // SRD3-10 coreboot reads the saved emulator selection with this driver.
+  return CorebootImageValidateDtbWithPayload (
+           Rom + CBFS_OFFSET, SIZE_8MB - CBFS_OFFSET, &Layout, "sg2044-sophgo-srd3-10.dtb",
+           "CONFIG_DRIVERS_EFI_VARIABLE_STORE=y", "fallback/opensbi-rva23"
+           );
 }
 
 STATIC EFI_STATUS

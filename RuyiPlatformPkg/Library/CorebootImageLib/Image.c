@@ -100,7 +100,9 @@ STATIC BOOLEAN
 ConfigValid (
   CONST UINT8  *Data,
   UINTN        Size,
-  CONST COREBOOT_IMAGE_LAYOUT *Layout
+  CONST COREBOOT_IMAGE_LAYOUT *Layout,
+  CONST CHAR8                 *ExtraConfig,
+  BOOLEAN                     *NeedExtraPayload
   )
 {
   BOOLEAN      Board       = FALSE;
@@ -128,6 +130,11 @@ ConfigValid (
       }
 
       Board = TRUE;
+    }
+
+    if (ExtraConfig && Length == AsciiStrLen (ExtraConfig) &&
+        !CompareMem (Data + Pos, ExtraConfig, Length)) {
+      *NeedExtraPayload = TRUE;
     }
 
     if (RamKey && (Length >= AsciiStrLen (RamKey)) && !CompareMem (Data + Pos, RamKey, AsciiStrLen (RamKey)) &&
@@ -159,17 +166,20 @@ PayloadValid (
 }
 
 EFI_STATUS
-CorebootImageValidateDtb (
+CorebootImageValidateDtbWithPayload (
   CONST VOID  *Buffer,
   UINTN       Size,
   CONST COREBOOT_IMAGE_LAYOUT  *Layout,
-  CONST CHAR8                  *DtbName
+  CONST CHAR8                  *DtbName,
+  CONST CHAR8 *ConfigLine, CONST CHAR8 *PayloadName
   )
 {
   CONST UINT8  *Image   = Buffer;
   UINT32       Required = 0;
+  BOOLEAN      NeedExtraPayload = FALSE;
 
-  if (!Image || !Layout || !DtbName || !Layout->BoardConfig || !Layout->Compatible || !Size) {
+  if (!Image || !Layout || !DtbName || !Layout->BoardConfig || !Layout->Compatible || !Size ||
+      ((ConfigLine == NULL) != (PayloadName == NULL))) {
     return EFI_BAD_BUFFER_SIZE;
   }
 
@@ -243,6 +253,11 @@ CorebootImageValidateDtb (
         Bit = BIT1;
       }
 
+      if (PayloadName && !AsciiStrCmp (Name, PayloadName)) {
+        if ((Type != 0x20) || !Length) { return EFI_COMPROMISED_DATA; }
+        Bit = BIT5;
+      }
+
       if (!AsciiStrCmp (Name, "fallback/payload")) {
         if ((Type != 0x20) || Compression || !PayloadValid (Data, Length, Layout)) {
           return EFI_COMPROMISED_DATA;
@@ -295,7 +310,7 @@ CorebootImageValidateDtb (
           return Status;
         }
 
-        BOOLEAN  Valid = ConfigValid (Config, Compression ? RawSize : Length, Layout);
+        BOOLEAN  Valid = ConfigValid (Config, Compression ? RawSize : Length, Layout, ConfigLine, &NeedExtraPayload);
         FreePool (Config);
         if (!Valid) {
           return EFI_UNSUPPORTED;
@@ -314,7 +329,18 @@ CorebootImageValidateDtb (
     Pos = ALIGN_VALUE (Pos + Offset + Length, 64);
   }
 
-  return Required == (BIT0 | BIT1 | BIT2 | BIT3 | BIT4) ? EFI_SUCCESS : EFI_COMPROMISED_DATA;
+  UINT32 Expected = BIT0 | BIT1 | BIT2 | BIT3 | BIT4;
+  if (NeedExtraPayload) { Expected |= BIT5; }
+  return (Required & Expected) == Expected ? EFI_SUCCESS : EFI_COMPROMISED_DATA;
+}
+
+EFI_STATUS
+CorebootImageValidateDtb (
+  CONST VOID *Image, UINTN Size, CONST COREBOOT_IMAGE_LAYOUT *Layout,
+  CONST CHAR8 *DtbName
+  )
+{
+  return CorebootImageValidateDtbWithPayload (Image, Size, Layout, DtbName, NULL, NULL);
 }
 
 EFI_STATUS

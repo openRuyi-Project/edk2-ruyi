@@ -50,6 +50,7 @@ INF RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf
 INF RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf
 INF SophgoPlatformPkg/Drivers/Sg2042MacDxe/Sg2042MacDxe.inf
 INF SophgoPlatformPkg/Drivers/Sg2044NvDxe/Sg2044NvDxe.inf
+INF SophgoPlatformPkg/Drivers/Sg2044IsaDxe/Sg2044IsaDxe.inf
 INF SophgoPlatformPkg/Drivers/Sg2044PcieSettingsDxe/Sg2044PcieSettingsDxe.inf
 INF SophgoPlatformPkg/Drivers/Sg2044PciDxe/Sg2044PciDxe.inf
 INF RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf

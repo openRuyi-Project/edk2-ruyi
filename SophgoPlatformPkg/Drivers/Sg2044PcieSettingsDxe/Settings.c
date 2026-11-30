@@ -19,6 +19,22 @@ STATIC struct {
   { END_DEVICE_PATH_TYPE, END_ENTIRE_DEVICE_PATH_SUBTYPE, { sizeof (EFI_DEVICE_PATH_PROTOCOL), 0 } }
 };
 
+STATIC EFI_STATUS
+EnsureSetting (CHAR16 *Name, UINT8 Maximum)
+{
+  UINT8 Value = 0;
+  UINTN Size = sizeof (Value);
+  EFI_STATUS Status = gRT->GetVariable (Name, &gSg2044PcieSettingsGuid, NULL, &Size, &Value);
+  if (Status == EFI_NOT_FOUND || Status == EFI_BUFFER_TOO_SMALL ||
+      (!EFI_ERROR (Status) && (Size != sizeof (Value) || Value > Maximum))) {
+    Value = 0;
+    Status = gRT->SetVariable (Name, &gSg2044PcieSettingsGuid,
+                               EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
+                               sizeof (Value), &Value);
+  }
+  return Status;
+}
+
 EFI_STATUS EFIAPI
 Sg2044SettingsEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
 {
@@ -29,16 +45,8 @@ Sg2044SettingsEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
       PcdGetBool (PcdEmuVariableNvModeEnable)) {
     return EFI_UNSUPPORTED;
   }
-  SG2044_LARGE_BAR Setting = { 0 };
-  UINTN Size = sizeof (Setting);
-  Status = gRT->GetVariable (L"LargeBar", &gSg2044PcieSettingsGuid, NULL, &Size, &Setting);
-  if (Status == EFI_NOT_FOUND || Status == EFI_BUFFER_TOO_SMALL ||
-      (!EFI_ERROR (Status) && (Size != sizeof (Setting) || Setting.Enabled > 1))) {
-    Setting.Enabled = 0;
-    Status = gRT->SetVariable (L"LargeBar", &gSg2044PcieSettingsGuid,
-                               EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
-                               sizeof (Setting), &Setting);
-  }
+  Status = EnsureSetting (L"LargeBar", 1);
+  if (!EFI_ERROR (Status)) { Status = EnsureSetting (L"Rva23U64Mode", 2); }
   if (EFI_ERROR (Status)) { return Status; }
   EFI_HANDLE Handle = NULL;
   Status = gBS->InstallProtocolInterface (&Handle, &gEfiDevicePathProtocolGuid, EFI_NATIVE_INTERFACE, &mPath);

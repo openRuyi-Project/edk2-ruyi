@@ -26,3 +26,10 @@ CorebootImageValidateDtb (
   CONST COREBOOT_IMAGE_LAYOUT  *Layout,
   CONST CHAR8                  *DtbName
   );
+
+// Require the named CBFS payload when the input config contains ConfigLine.
+EFI_STATUS
+CorebootImageValidateDtbWithPayload (
+  CONST VOID *Image, UINTN Size, CONST COREBOOT_IMAGE_LAYOUT *Layout,
+  CONST CHAR8 *DtbName, CONST CHAR8 *ConfigLine, CONST CHAR8 *PayloadName
+  );

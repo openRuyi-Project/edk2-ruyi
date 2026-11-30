@@ -5,3 +5,6 @@
 typedef struct {
   UINT8 Enabled;
 } SG2044_LARGE_BAR;
+typedef struct {
+  UINT8 Mode;
+} SG2044_ISA_MODE;

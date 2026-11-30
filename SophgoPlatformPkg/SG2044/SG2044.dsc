@@ -141,6 +141,7 @@
     <LibraryClasses>
       NULL|RuyiPlatformPkg/Library/NvReadyLib/NvReadyLib.inf
   }
+  SophgoPlatformPkg/Drivers/Sg2044IsaDxe/Sg2044IsaDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044PcieSettingsDxe/Sg2044PcieSettingsDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044PciDxe/Sg2044PciDxe.inf
   RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf

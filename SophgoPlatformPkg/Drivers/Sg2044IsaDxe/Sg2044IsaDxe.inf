@@ -1,0 +1,25 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044IsaDxe
+  FILE_GUID = 78592f33-332b-4380-8423-07cf139b6eaa
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = Sg2044IsaEntry
+[Sources]
+  Handoff.c
+[Packages]
+  MdePkg/MdePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  FdtLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+[Guids]
+  gFdtTableGuid
+  gEfiEventReadyToBootGuid
+[Depex]
+  TRUE

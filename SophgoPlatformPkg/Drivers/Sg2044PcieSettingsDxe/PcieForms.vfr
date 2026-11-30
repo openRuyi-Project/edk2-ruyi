@@ -11,6 +11,10 @@ formset
     attribute = EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
     name = LargeBar,
     guid = SG2044_PCIE_FORMSET_GUID;
+  efivarstore SG2044_ISA_MODE,
+    attribute = EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
+    name = Rva23U64Mode,
+    guid = SG2044_PCIE_FORMSET_GUID;
   form formid = 1, title = STRING_TOKEN(STR_TITLE);
     oneof varid = LargeBar.Enabled,
       prompt = STRING_TOKEN(STR_OPTION),
@@ -18,6 +22,14 @@ formset
       flags = RESET_REQUIRED,
       option text = STRING_TOKEN(STR_OFF), value = 0, flags = DEFAULT | MANUFACTURING;
       option text = STRING_TOKEN(STR_ON), value = 1, flags = 0;
+    endoneof;
+    oneof varid = Rva23U64Mode.Mode,
+      prompt = STRING_TOKEN(STR_ISA),
+      help = STRING_TOKEN(STR_ISA_HELP),
+      flags = RESET_REQUIRED,
+      option text = STRING_TOKEN(STR_OFF), value = 0, flags = DEFAULT | MANUFACTURING;
+      option text = STRING_TOKEN(STR_EMULATE), value = 1, flags = 0;
+      option text = STRING_TOKEN(STR_REPORT), value = 2, flags = 0;
     endoneof;
   endform;
 endformset;

@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause-Patent
 #langdef en-US "English"
-#string STR_TITLE  #language en-US "PCIe Settings"
+#string STR_TITLE  #language en-US "SG2044 Settings"
 #string STR_OPTION #language en-US "Large BAR"
 #string STR_HELP   #language en-US "Enable a 128 GiB prefetchable window for slot 2. This disables slot 1. Save and restart to apply."
 #string STR_OFF    #language en-US "Disabled"
 #string STR_ON     #language en-US "Enabled"
+#string STR_ISA      #language en-US "RVA23U64 instruction compatibility"
+#string STR_ISA_HELP #language en-US "Emulate Zimop, Zcmop and Zvbb. The device-tree option also reports these extensions to Linux. Save and restart to apply."
+#string STR_EMULATE  #language en-US "Instructions only"
+#string STR_REPORT   #language en-US "Instructions and Linux device tree"
