@@ -1,0 +1,29 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044FirmwareUpdateLib
+  FILE_GUID = ead9922f-d9f4-4042-b642-353fdacfa369
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = PlatformFirmwareUpdateLib
+[Sources]
+  Sg2044.c
+  Program.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  CorebootImageLib
+  CpuMmioAddressLib
+  FdtBoardInfoLib
+  FdtHardwareLib
+  FdtLib
+  FirmwareUpdateLib
+  IoLib
+  MemoryAllocationLib
+  Sg2042SpiNorLib
+  Sg2044BootFlashLib
+  UefiBootServicesTableLib

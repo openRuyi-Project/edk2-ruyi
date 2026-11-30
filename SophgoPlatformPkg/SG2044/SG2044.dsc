@@ -20,6 +20,11 @@
 !include RuyiPlatformPkg/Console.dsc.inc
 
 [LibraryClasses]
+  Sg2044BootFlashLib|SophgoPlatformPkg/Library/Sg2044BootFlashLib/Sg2044BootFlashLib.inf
+  CorebootImageLib|RuyiPlatformPkg/Library/CorebootImageLib/CorebootImageLib.inf
+  FirmwareUpdateLib|RuyiPlatformPkg/Library/FirmwareUpdateLib/FirmwareUpdateLib.inf
+  PlatformFirmwareUpdateLib|SophgoPlatformPkg/Library/Sg2042FirmwareUpdateLib/Sg2044FirmwareUpdateLib.inf
+  FileHandleLib|MdePkg/Library/UefiFileHandleLib/UefiFileHandleLib.inf
   Sg2042MacLib|SophgoPlatformPkg/Library/Sg2042MacLib/Sg2042MacLib.inf
   BaseCryptLib|CryptoPkg/Library/BaseCryptLib/BaseCryptLib.inf
   OpensslLib|CryptoPkg/Library/OpensslLib/OpensslLib.inf
@@ -97,6 +102,16 @@
   GCC:*_*_*_DLINK_FLAGS = -z common-page-size=0x1000
 
 [Components]
+  MdeModulePkg/Application/UiApp/UiApp.inf {
+    <LibraryClasses>
+      NULL|RuyiPlatformPkg/Library/FirmwareUpdateUiLib/FirmwareUpdateUiLib.inf
+      NULL|MdeModulePkg/Library/DeviceManagerUiLib/DeviceManagerUiLib.inf
+      NULL|MdeModulePkg/Library/BootManagerUiLib/BootManagerUiLib.inf
+      NULL|MdeModulePkg/Library/BootMaintenanceManagerUiLib/BootMaintenanceManagerUiLib.inf
+      ExtractGuidedSectionLib|MdePkg/Library/DxeExtractGuidedSectionLib/DxeExtractGuidedSectionLib.inf
+      NULL|MdeModulePkg/Library/LzmaCustomDecompressLib/LzmaCustomDecompressLib.inf
+  }
+
   SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
   SophgoPlatformPkg/Drivers/Sg2042MacDxe/Sg2042MacDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044NvDxe/Sg2044NvDxe.inf

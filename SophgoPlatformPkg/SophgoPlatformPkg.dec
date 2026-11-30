@@ -7,6 +7,7 @@
 [Includes]
   Include
 [LibraryClasses]
+  Sg2044BootFlashLib|Include/Library/Sg2044BootFlashLib.h
   SophgoMmcClockLib|Include/Library/SophgoMmcClockLib.h
   Sg2042SpiNorLib|Include/Library/Sg2042SpiNorLib.h
   Sg2042MacLib|Include/Library/Sg2042MacLib.h

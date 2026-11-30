@@ -1,0 +1,20 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044BootFlashLib
+  FILE_GUID = 0f98df93-8452-4d38-88e6-fa555bcd642a
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = Sg2044BootFlashLib
+[Sources]
+  Flash.c
+[Packages]
+  MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  FdtHardwareLib
+  FdtLib
+  IoLib
+  Sg2042SpiNorLib
