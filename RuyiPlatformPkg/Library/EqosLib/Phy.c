@@ -6,6 +6,7 @@
  */
 #include <Library/BaseLib.h>
 #include <Library/DebugLib.h>
+#include <Library/FdtLib.h>
 #include <Library/IoLib.h>
 #include <Library/EqosLib.h>
 #include <Library/TimerLib.h>
@@ -22,7 +23,6 @@
 #define YT8531_AUTO_SLEEP       BIT15
 #define YT8531_CHIP_CONFIG      0xa001
 #define YT8531_RGMII_CONFIG     0xa003
-#define YT8531_DELAY_1950_PS    13U
 #define YT8531_STATUS           0x11
 
 STATIC EFI_STATUS
@@ -258,17 +258,30 @@ ConfigureYt8531 (EQOS_PORT *P)
   if (!EFI_ERROR (Status)) {
     Status = Modify (P, YT8531_EXT_DATA, YT8531_GATE_RXC_LINK_DOWN, 0);
   }
-  // Use the PHY's 150 ps delay taps. Clear its extra 1.9 ns RX delay.
+  UINT32 RxPs = 1950, TxPs = 1950;
+  INT32 Length;
+  if (P->Fdt != NULL && P->PhyNode >= 0) {
+    CONST UINT32 *Value = FdtGetProp (P->Fdt, P->PhyNode, "rx-internal-delay-ps", &Length);
+    if (Value && Length == sizeof (*Value)) { RxPs = Fdt32ToCpu (*Value); }
+    Value = FdtGetProp (P->Fdt, P->PhyNode, "tx-internal-delay-ps", &Length);
+    if (Value && Length == sizeof (*Value)) { TxPs = Fdt32ToCpu (*Value); }
+  }
+  if (!(P->DelayFlags & BIT1)) { RxPs = 0; }
+  if (!(P->DelayFlags & BIT0)) { TxPs = 0; }
+  BOOLEAN ExtraRx = RxPs >= 1900 && (RxPs - 1900) % 150 == 0;
+  if (ExtraRx) { RxPs -= 1900; }
+  if (RxPs > 2250 || TxPs > 2250 || RxPs % 150 || TxPs % 150) {
+    return RestoreSelector (P, YT8531_EXT_INDEX, Saved, EFI_UNSUPPORTED);
+  }
   if (!EFI_ERROR (Status)) {
     Status = EqosMdioWrite (P, YT8531_EXT_INDEX, YT8531_CHIP_CONFIG);
   }
-  if (!EFI_ERROR (Status)) { Status = Modify (P, YT8531_EXT_DATA, BIT8, 0); }
+  if (!EFI_ERROR (Status)) { Status = Modify (P, YT8531_EXT_DATA, BIT8, ExtraRx ? BIT8 : 0); }
   if (!EFI_ERROR (Status)) {
     Status = EqosMdioWrite (P, YT8531_EXT_INDEX, YT8531_RGMII_CONFIG);
   }
   if (!EFI_ERROR (Status)) {
-    Delay = (P->DelayFlags & BIT0) ? YT8531_DELAY_1950_PS : 0;
-    if (P->DelayFlags & BIT1) { Delay |= YT8531_DELAY_1950_PS << 10; }
+    Delay = (UINT16)((RxPs / 150 << 10) | (TxPs / 150));
     Status = Modify (P, YT8531_EXT_DATA, (0xfU << 10) | 0xfU, Delay);
   }
   return RestoreSelector (P, YT8531_EXT_INDEX, Saved, Status);
