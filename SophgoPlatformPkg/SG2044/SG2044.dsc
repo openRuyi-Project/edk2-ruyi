@@ -91,6 +91,7 @@
   GCC:*_*_*_DLINK_FLAGS = -z common-page-size=0x1000
 
 [Components]
+  SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044NvDxe/Sg2044NvDxe.inf
   MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf {
     <LibraryClasses>
