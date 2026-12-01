@@ -17,10 +17,16 @@ format. Tools and images must come from the same release.
 
 ## Persistent storage
 
-SG2042 saves its defaults in the `PlatformDefaults` UEFI variable. An
-update preserves this variable when the board has a writable Ruyi
-variable partition. With RAM-backed variables, defaults last for the
-current boot.
+D560, SG2042 and SG2044 save defaults in the `PlatformDefaults` UEFI
+variable. D560 stores it on die 0 (SPI0). SG2042 uses SPI1 and SG2044
+uses SPI0. Firmware Update preserves the variable store. When SG2042 or
+SG2044 uses RAM-backed variables, defaults last for the current boot.
+
+On the SRD3-10, SG2044 Settings stores `LargeBar` and `Rva23U64Mode`
+as separate boot-service variables. Setup offers this menu when SPI0
+provides a writable variable store. Save and restart to apply either
+setting. At `ExitBootServices()`, UEFI write-protects the SPI0 variable
+store on the SRD3-10.
 
 `PlatformSettingsStorageLib` provides slot reads, partial writes and slot
 preparation for platforms that store settings in records. These platforms
