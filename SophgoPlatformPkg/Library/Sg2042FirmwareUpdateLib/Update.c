@@ -107,7 +107,8 @@ PlatformFirmwareUpdate (
   UINT32 FipSize = ReadUnaligned32 ((CONST VOID *)(Image + SG2042_SCP_TABLE + 40));
   // Commit the SCP partition table after both boot files have been verified.
   CONST SOPHGO_FLASH_REGION Regions[] = {
-    { ZSBL_OFFSET, SIZE_8MB }, { FIP_OFFSET, FipSize }, { SG2042_SCP_TABLE, SIZE_4KB }
+    { ZSBL_OFFSET, SIZE_8MB, ZSBL_OFFSET }, { FIP_OFFSET, FipSize, FIP_OFFSET },
+    { SG2042_SCP_TABLE, SIZE_4KB, SG2042_SCP_TABLE }
   };
   return ProgramRegions (&Nor, Image, Regions, ARRAY_SIZE (Regions), Progress, Context);
 }

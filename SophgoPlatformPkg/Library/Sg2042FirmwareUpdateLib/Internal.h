@@ -9,6 +9,7 @@
 typedef struct {
   UINT32 Base;
   UINT32 Bytes;
+  UINT32 ImageOffset;
 } SOPHGO_FLASH_REGION;
 
 BOOLEAN EntryMatches (CONST UINT8 *Entry, CONST CHAR8 *Name, UINT32 Offset, UINT32 Size, UINT64 LoadAddress);

@@ -45,6 +45,7 @@ Sg2044FindVariableStore (CONST UINT8 *Table, UINT32 *Start)
     UINT32 Size = ReadUnaligned32 ((CONST UINT32 *)(P + 40));
     if (Off < End && Off + Size > Begin) { return EFI_COMPROMISED_DATA; }
   }
+  if (Begin != SG2044_VARIABLES) { return EFI_UNSUPPORTED; }
   *Start = Begin;
   return EFI_SUCCESS;
 }

@@ -64,6 +64,7 @@ ProgramRegions (SG2042_SPI_NOR *Nor, CONST UINT8 *Image, CONST SOPHGO_FLASH_REGI
   for (UINTN I = 0; I < Count && !EFI_ERROR (Status); I++) {
     for (UINT32 Pos = 0; Pos < Regions[I].Bytes; Pos += SIZE_4KB) {
       UINT32 Offset = Regions[I].Base + Pos;
+      CONST UINT8 *Data = Image + Regions[I].ImageOffset + Pos;
       UINTN Bytes = MIN (SIZE_4KB, Regions[I].Bytes - Pos);
       Status = Progress ? Progress (FirmwareUpdateRead, Done, Total, Context) : EFI_SUCCESS;
       if (EFI_ERROR (Status)) { break; }
@@ -71,9 +72,9 @@ ProgramRegions (SG2042_SPI_NOR *Nor, CONST UINT8 *Image, CONST SOPHGO_FLASH_REGI
       Status = Sg2042SpiRead (Nor, Offset, SIZE_4KB, Scratch);
       gBS->RestoreTPL (OldTpl);
       if (EFI_ERROR (Status)) { break; }
-      if (CompareMem (Scratch, Image + Offset, Bytes) != 0) {
+      if (CompareMem (Scratch, Data, Bytes) != 0) {
         CopyMem (Expected, Scratch, SIZE_4KB);
-        CopyMem (Expected, Image + Offset, Bytes);
+        CopyMem (Expected, Data, Bytes);
         Status = Progress ? Progress (FirmwareUpdateErase, Done, Total, Context) : EFI_SUCCESS;
         if (EFI_ERROR (Status)) { break; }
         OldTpl = gBS->RaiseTPL (TPL_NOTIFY);
