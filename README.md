@@ -24,9 +24,8 @@ Unavailable details are shown as unknown.
 
 On boards with UEFI driver emulation, open Platform Settings to control
 non-native UEFI drivers. Ruyi Firmware enables emulation by default on
-these boards. Save a menu choice and restart to apply it. On the SRD3-10,
-Platform Settings controls PXE and HTTP boot. Open SG2044 Settings for
-Large BAR and RVA23U64 instruction compatibility.
+these boards. Save the setting and restart to apply it. On the SRD3-10,
+open **SG2044 Settings** for Large BAR and RVA23U64 instruction compatibility.
 
 The shared settings protocol stores defaults through a platform backend.
 UEFI variables can optionally override them. See [Platform settings](RuyiPlatformPkg/PlatformSettings.md).

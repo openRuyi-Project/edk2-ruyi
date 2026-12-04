@@ -42,6 +42,7 @@ APRIORI DXE {
 }
 !include Silicon/RISC-V/RiscV.fdf.inc
 !include NetworkPkg/Network.fdf.inc
+INF RuyiPlatformPkg/Drivers/SystemInfoDxe/SystemInfoDxe.inf
 INF SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
 INF SophgoPlatformPkg/Drivers/Sg2042SmbiosDxe/Sg2044SmbiosDxe.inf
 INF SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
@@ -70,6 +71,13 @@ INF MdeModulePkg/Bus/Pci/SdMmcPciHcDxe/SdMmcPciHcDxe.inf
 INF MdeModulePkg/Bus/Sd/SdDxe/SdDxe.inf
 INF MdeModulePkg/Bus/Sd/EmmcDxe/EmmcDxe.inf
 INF MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
+
+!if $(X64EMU_ENABLE) == TRUE
+FILE FREEFORM = d4d2e038-f479-44fa-a978-7181b08d532d {
+  SECTION RAW = $(WORKSPACE)/AmdGop/Arm64Gop_1_68.efi
+}
+!include RuyiPlatformPkg/Emulator.fdf.inc
+!endif
 
 [Rule.Common.SEC]
   FILE SEC = $(NAMED_GUID) RELOCS_STRIPPED {

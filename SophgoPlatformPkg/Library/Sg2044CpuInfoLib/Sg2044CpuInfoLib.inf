@@ -1,0 +1,18 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = Sg2044CpuInfoLib
+  FILE_GUID = a7ed1163-d188-4336-8e9d-20e77939495d
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = PlatformCpuInfoLib|DXE_DRIVER
+[Sources]
+  Cpu.c
+[Packages]
+  MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+[LibraryClasses]
+  UefiBootServicesTableLib
+  FdtBoardInfoLib
+  PrintLib
+[Protocols]
+  gEfiSmbiosProtocolGuid
