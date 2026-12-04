@@ -9,7 +9,6 @@
   BUILD_TARGETS = DEBUG|RELEASE
   SKUID_IDENTIFIER = DEFAULT
   FLASH_DEFINITION = SiFivePlatformPkg/Unmatched/Unmatched.fdf
-  DEFINE X64EMU_ENABLE = TRUE
   DEFINE RISCV_PEI_BOOTING = FALSE
   DEFINE SECURE_BOOT_ENABLE = FALSE
   DEFINE DEBUG_ON_SERIAL_PORT = TRUE
@@ -26,6 +25,7 @@
 !include RuyiPlatformPkg/Debug.dsc.inc
 !include RuyiPlatformPkg/Console.dsc.inc
 !include RuyiPlatformPkg/Firmware.dsc.inc
+!include RuyiPlatformPkg/Emulator.dsc.inc
 
 [LibraryClasses]
   CpuMmioAddressLib|RuyiPlatformPkg/Library/IdentityMmioAddressLib/IdentityMmioAddressLib.inf
@@ -49,12 +49,6 @@
   BaseCryptLib|CryptoPkg/Library/BaseCryptLib/BaseCryptLib.inf
   OpensslLib|CryptoPkg/Library/OpensslLib/OpensslLib.inf
   IntrinsicLib|CryptoPkg/Library/IntrinsicLib/IntrinsicLib.inf
-  PciGopPolicyLib|RuyiPlatformPkg/Library/PciGopPolicyLib/PciGopPolicyLib.inf
-!if $(X64EMU_ENABLE) == TRUE
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLib/PciGopLoaderLib.inf
-!else
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLibNull/PciGopLoaderLibNull.inf
-!endif
   PlatformCpuInfoLib|SiFivePlatformPkg/Library/Fu740CpuInfoLib/Fu740CpuInfoLib.inf
   Fu740InfoLib|SiFivePlatformPkg/Library/Fu740InfoLib/Fu740InfoLib.inf
   PciSegmentLib|RuyiPlatformPkg/Library/ControllerPciSegmentLib/ControllerPciSegmentLib.inf
@@ -71,7 +65,6 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdFrontPageLogoEnable|TRUE
   # Match RiscVVirt: avoid walking entire lists on every network/pool operation.
   gEfiMdePkgTokenSpaceGuid.PcdMaximumLinkedListLength|0
-  gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable|$(X64EMU_ENABLE)
   # FU740 has Sv39, but neither Svpbmt nor Zicbom.
   gEfiMdePkgTokenSpaceGuid.PcdRiscVFeatureOverride|0
   gUefiCpuPkgTokenSpaceGuid.PcdCpuRiscVMmuMaxSatpMode|8
@@ -108,12 +101,6 @@
 [Components]
   RuyiPlatformPkg/Drivers/PlatformSettingsDxe/PlatformSettingsDxe.inf
   RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf
-  MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf {
-    <LibraryClasses>
-!if $(X64EMU_ENABLE) == TRUE
-      NULL|RuyiPlatformPkg/Library/PciGopSecurityLib/PciGopSecurityLib.inf
-!endif
-  }
   SiFivePlatformPkg/Drivers/Fu740PciControllerDxe/Fu740PciControllerDxe.inf
   RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf
   MdeModulePkg/Bus/Pci/PciHostBridgeDxe/PciHostBridgeDxe.inf
@@ -137,13 +124,6 @@
 
 [Components]
   MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
-
-[PcdsDynamicExDefault]
-  gMauPkgTokenSpaceGuid.PcdMauEmulationEnabled|FALSE
-!if $(X64EMU_ENABLE) == TRUE
-[Components]
-  RuyiPlatformPkg/Drivers/EmulatorDxe/EmulatorDxe.inf
-!endif
 
 [Components]
   SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf

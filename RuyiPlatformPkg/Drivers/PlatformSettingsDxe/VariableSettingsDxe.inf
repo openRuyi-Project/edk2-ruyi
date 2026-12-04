@@ -32,6 +32,7 @@
 [FixedPcd]
   gRuyiPlatformTokenSpaceGuid.PcdRepairInvalidPlatformDefaults
   gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable
+  gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationDefault
 [Guids]
   gEfiEndOfDxeEventGroupGuid
 [Depex]

@@ -17,6 +17,11 @@ format. Tools and images must come from the same release.
 
 ## Persistent storage
 
+All platform DSCs use `RuyiPlatformPkg/Emulator.dsc.inc`.
+`X64EMU_ENABLE` selects the emulator, GOP loader and Setup option.
+`EMULATION_ENABLE` sets the initial value for the UEFI variable backend.
+Platforms with SPI configuration records read their default from the image.
+
 D560, SG2042 and SG2044 save defaults in the `PlatformDefaults` UEFI
 variable. D560 stores it on die 0 (SPI0). SG2042 uses SPI1 and SG2044
 uses SPI0. Firmware Update preserves the variable store. When SG2042 or

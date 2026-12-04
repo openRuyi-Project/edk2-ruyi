@@ -72,12 +72,8 @@ INF MdeModulePkg/Bus/Sd/SdDxe/SdDxe.inf
 INF MdeModulePkg/Bus/Sd/EmmcDxe/EmmcDxe.inf
 INF MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
 
-!if $(X64EMU_ENABLE) == TRUE
-FILE FREEFORM = d4d2e038-f479-44fa-a978-7181b08d532d {
-  SECTION RAW = $(WORKSPACE)/AmdGop/Arm64Gop_1_68.efi
-}
+!include RuyiPlatformPkg/AmdGop.fdf.inc
 !include RuyiPlatformPkg/Emulator.fdf.inc
-!endif
 
 [Rule.Common.SEC]
   FILE SEC = $(NAMED_GUID) RELOCS_STRIPPED {

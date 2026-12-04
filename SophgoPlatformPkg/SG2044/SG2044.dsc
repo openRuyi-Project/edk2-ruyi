@@ -9,7 +9,6 @@
   BUILD_TARGETS = DEBUG|RELEASE
   SKUID_IDENTIFIER = DEFAULT
   FLASH_DEFINITION = SophgoPlatformPkg/SG2044/SG2044.fdf
-  DEFINE X64EMU_ENABLE = TRUE
   DEFINE RISCV_PEI_BOOTING = FALSE
   DEFINE SECURE_BOOT_ENABLE = FALSE
   DEFINE DEBUG_ON_SERIAL_PORT = TRUE
@@ -18,6 +17,7 @@
 !include RuyiPlatformPkg/NetworkDefines.dsc.inc
 !include Silicon/RISC-V/RiscV.dsc.inc
 !include RuyiPlatformPkg/Firmware.dsc.inc
+!include RuyiPlatformPkg/Emulator.dsc.inc
 !include RuyiPlatformPkg/Debug.dsc.inc
 !include RuyiPlatformPkg/Console.dsc.inc
 
@@ -56,12 +56,6 @@
   BmpSupportLib|MdeModulePkg/Library/BaseBmpSupportLib/BaseBmpSupportLib.inf
   NetworkBootConfigLib|RuyiPlatformPkg/Library/PlatformNetworkBootConfigLib/PlatformNetworkBootConfigLib.inf
   PlatformCpuInfoLib|SophgoPlatformPkg/Library/Sg2044CpuInfoLib/Sg2044CpuInfoLib.inf
-!if $(X64EMU_ENABLE) == TRUE
-  PciGopPolicyLib|RuyiPlatformPkg/Library/PciGopPolicyLib/PciGopPolicyLib.inf
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLib/PciGopLoaderLib.inf
-!else
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLibNull/PciGopLoaderLibNull.inf
-!endif
   PlatformBootPolicyLib|RuyiPlatformPkg/Library/DefaultBootPolicyLib/DefaultBootPolicyLib.inf
   ResetSystemLib|OvmfPkg/RiscVVirt/Library/ResetSystemLib/BaseResetSystemLib.inf
 
@@ -76,7 +70,6 @@
 
 [PcdsFixedAtBuild]
   gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosEntryPointProvideMethod|0x2
-  gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable|$(X64EMU_ENABLE)
   gEfiMdePkgTokenSpaceGuid.PcdEnforceSecureRngAlgorithms|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableSize|0x10000
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingSize|0x10000
@@ -108,9 +101,6 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingBase64|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareBase64|0
 
-[PcdsDynamicExDefault]
-  gMauPkgTokenSpaceGuid.PcdMauEmulationEnabled|FALSE
-
 [PcdsDynamicHii]
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|L"Timeout"|gEfiGlobalVariableGuid|0x0|5
 
@@ -132,13 +122,6 @@
       NULL|MdeModulePkg/Library/LzmaCustomDecompressLib/LzmaCustomDecompressLib.inf
   }
 
-!if $(X64EMU_ENABLE) == TRUE
-  MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf {
-    <LibraryClasses>
-      NULL|RuyiPlatformPkg/Library/PciGopSecurityLib/PciGopSecurityLib.inf
-  }
-  RuyiPlatformPkg/Drivers/EmulatorDxe/EmulatorDxe.inf
-!endif
   RuyiPlatformPkg/Drivers/SystemInfoDxe/SystemInfoDxe.inf
   SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
   SophgoPlatformPkg/Drivers/Sg2042SmbiosDxe/Sg2044SmbiosDxe.inf

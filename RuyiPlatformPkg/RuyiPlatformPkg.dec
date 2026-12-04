@@ -61,5 +61,6 @@
 
 [PcdsFixedAtBuild]
   gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable|TRUE|BOOLEAN|0x1
+  gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationDefault|TRUE|BOOLEAN|0x4
   gRuyiPlatformTokenSpaceGuid.PcdVirtualRtcTimeVariableName|L"VirtualRtcTime"|VOID*|0x2
   gRuyiPlatformTokenSpaceGuid.PcdRepairInvalidPlatformDefaults|FALSE|BOOLEAN|0x3

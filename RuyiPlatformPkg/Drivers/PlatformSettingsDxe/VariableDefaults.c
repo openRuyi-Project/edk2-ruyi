@@ -11,7 +11,8 @@ EFI_STATUS EFIAPI
 GetDefaults (UINT32 *Values)
 {
   UINT32 Attributes = 0;
-  UINT32 Initial = FixedPcdGetBool (PcdDriverEmulationAvailable) ? RUYI_SETTING_EMULATION : 0;
+  UINT32 Initial = (FixedPcdGetBool (PcdDriverEmulationAvailable) &&
+                    FixedPcdGetBool (PcdDriverEmulationDefault)) ? RUYI_SETTING_EMULATION : 0;
   UINTN Size = sizeof (*Values);
   EFI_STATUS Status;
   if (!Values) { return EFI_INVALID_PARAMETER; }

@@ -4,7 +4,8 @@
   PLATFORM_GUID = 9f958f5d-c809-47f8-a3ba-ff6a1b01c836
   PLATFORM_VERSION = 0.1
   DSC_SPECIFICATION = 0x0001001C
-  DEFINE X64EMU_ENABLE = TRUE
+  # Keep the PCI option ROM policy active in builds without the emulator.
+  DEFINE REQUIRE_PCI_GOP_POLICY = TRUE
   OUTPUT_DIRECTORY = Build/SpacemitK3PicoItx
   SUPPORTED_ARCHITECTURES = RISCV64
   BUILD_TARGETS = DEBUG|RELEASE
@@ -23,6 +24,7 @@
 !include RuyiPlatformPkg/Debug.dsc.inc
 !include RuyiPlatformPkg/Console.dsc.inc
 !include RuyiPlatformPkg/Firmware.dsc.inc
+!include RuyiPlatformPkg/Emulator.dsc.inc
 
 [LibraryClasses]
   CpuMmioAddressLib|RuyiPlatformPkg/Library/IdentityMmioAddressLib/IdentityMmioAddressLib.inf
@@ -36,12 +38,6 @@
   FirmwareUpdateLib|RuyiPlatformPkg/Library/FirmwareUpdateLib/FirmwareUpdateLib.inf
   PlatformFirmwareUpdateLib|SpacemitPlatformPkg/Library/K3PlatformFirmwareUpdateLib/K3PlatformFirmwareUpdateLib.inf
   PlatformCpuInfoLib|SpacemitPlatformPkg/Library/K3CpuInfoLib/K3CpuInfoLib.inf
-  PciGopPolicyLib|RuyiPlatformPkg/Library/PciGopPolicyLib/PciGopPolicyLib.inf
-!if $(X64EMU_ENABLE) == TRUE
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLib/PciGopLoaderLib.inf
-!else
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLibNull/PciGopLoaderLibNull.inf
-!endif
   K3QspiLib|SpacemitPlatformPkg/Library/K3QspiLib/K3QspiLib.inf
   BootProgressLib|RuyiPlatformPkg/Library/BootProgressLib/BootProgressLib.inf
   BootManagerLib|RuyiPlatformPkg/Library/BootManagerLib/BootManagerLib.inf
@@ -180,7 +176,6 @@
   VariablePolicyLib|MdeModulePkg/Library/VariablePolicyLib/VariablePolicyLibRuntimeDxe.inf
 
 [PcdsFixedAtBuild]
-  gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable|$(X64EMU_ENABLE)
   gEfiMdeModulePkgTokenSpaceGuid.PcdFrontPageLogoEnable|TRUE
   # K3 DRAM starts above 4 GiB; SMBIOS 2.x cannot address its tables.
   gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosEntryPointProvideMethod|0x2
@@ -218,9 +213,6 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdConOutGlyphScale|4
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|5
 
-[PcdsDynamicExDefault]
-  gMauPkgTokenSpaceGuid.PcdMauEmulationEnabled|FALSE
-
 [PcdsFeatureFlag]
   # Allow 64-bit BARs for UEFI option ROMs.
   gEfiMdeModulePkgTokenSpaceGuid.PcdPciDegradeResourceForOptionRom|FALSE
@@ -231,9 +223,6 @@
   GCC:*_*_*_DLINK_FLAGS = -z common-page-size=0x1000
 
 [Components]
-!if $(X64EMU_ENABLE) == TRUE
-  RuyiPlatformPkg/Drivers/EmulatorDxe/EmulatorDxe.inf
-!endif
 !if $(NETWORK_ENABLE) == TRUE
   SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
 !endif
@@ -301,11 +290,6 @@
   }
   MdeModulePkg/Universal/ReportStatusCodeRouter/RuntimeDxe/ReportStatusCodeRouterRuntimeDxe.inf
   MdeModulePkg/Universal/StatusCodeHandler/RuntimeDxe/StatusCodeHandlerRuntimeDxe.inf
-  MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf {
-    <LibraryClasses>
-      NULL|RuyiPlatformPkg/Library/PciGopSecurityLib/PciGopSecurityLib.inf
-      RngLib|MdePkg/Library/BaseRngLibNull/BaseRngLibNull.inf
-  }
   UefiCpuPkg/CpuDxeRiscV64/CpuDxeRiscV64.inf
   UefiCpuPkg/CpuTimerDxeRiscV64/CpuTimerDxeRiscV64.inf
   MdeModulePkg/Universal/Metronome/Metronome.inf

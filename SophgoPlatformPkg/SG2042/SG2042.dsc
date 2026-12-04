@@ -9,7 +9,6 @@
   BUILD_TARGETS = DEBUG|RELEASE
   SKUID_IDENTIFIER = DEFAULT
   FLASH_DEFINITION = SophgoPlatformPkg/SG2042/SG2042.fdf
-  DEFINE X64EMU_ENABLE = TRUE
   DEFINE RISCV_PEI_BOOTING = FALSE
   DEFINE SECURE_BOOT_ENABLE = FALSE
   DEFINE DEBUG_ON_SERIAL_PORT = TRUE
@@ -27,6 +26,7 @@
 !include RuyiPlatformPkg/Debug.dsc.inc
 !include RuyiPlatformPkg/Console.dsc.inc
 !include RuyiPlatformPkg/Firmware.dsc.inc
+!include RuyiPlatformPkg/Emulator.dsc.inc
 
 [LibraryClasses]
   FirmwareUpdateLib|RuyiPlatformPkg/Library/FirmwareUpdateLib/FirmwareUpdateLib.inf
@@ -58,12 +58,6 @@
   BaseCryptLib|CryptoPkg/Library/BaseCryptLib/BaseCryptLib.inf
   OpensslLib|CryptoPkg/Library/OpensslLib/OpensslLib.inf
   IntrinsicLib|CryptoPkg/Library/IntrinsicLib/IntrinsicLib.inf
-  PciGopPolicyLib|RuyiPlatformPkg/Library/PciGopPolicyLib/PciGopPolicyLib.inf
-!if $(X64EMU_ENABLE) == TRUE
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLib/PciGopLoaderLib.inf
-!else
-  PciGopLoaderLib|RuyiPlatformPkg/Library/PciGopLoaderLibNull/PciGopLoaderLibNull.inf
-!endif
   PlatformCpuInfoLib|SophgoPlatformPkg/Library/Sg2042CpuInfoLib/Sg2042CpuInfoLib.inf
   PciSegmentLib|RuyiPlatformPkg/Library/ControllerPciSegmentLib/ControllerPciSegmentLib.inf
   PciHostBridgeLib|RuyiPlatformPkg/Library/ControllerPciHostBridgeLib/ControllerPciHostBridgeLib.inf
@@ -84,7 +78,6 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdFrontPageLogoEnable|TRUE
   # Match RiscVVirt: avoid walking entire lists on every network/pool operation.
   gEfiMdePkgTokenSpaceGuid.PcdMaximumLinkedListLength|0
-  gRuyiPlatformTokenSpaceGuid.PcdDriverEmulationAvailable|$(X64EMU_ENABLE)
   # C920 uses XTheadMae for page memory types.
   gEfiMdePkgTokenSpaceGuid.PcdRiscVFeatureOverride|0
   gUefiCpuPkgTokenSpaceGuid.PcdRiscVPlatformHasTHeadMae|TRUE
@@ -124,12 +117,6 @@
 [Components]
   RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf
   RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf
-  MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf {
-    <LibraryClasses>
-!if $(X64EMU_ENABLE) == TRUE
-      NULL|RuyiPlatformPkg/Library/PciGopSecurityLib/PciGopSecurityLib.inf
-!endif
-  }
   SophgoPlatformPkg/Drivers/Sg2042PciDxe/Sg2042PciDxe.inf
   RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf
   MdeModulePkg/Bus/Pci/PciHostBridgeDxe/PciHostBridgeDxe.inf
@@ -162,13 +149,6 @@
 
 [Components]
   MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
-
-[PcdsDynamicExDefault]
-  gMauPkgTokenSpaceGuid.PcdMauEmulationEnabled|FALSE
-!if $(X64EMU_ENABLE) == TRUE
-[Components]
-  RuyiPlatformPkg/Drivers/EmulatorDxe/EmulatorDxe.inf
-!endif
 
 [Components]
   SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf

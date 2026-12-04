@@ -45,13 +45,8 @@ APRIORI DXE {
   INF MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
 !endif
 }
-!if $(X64EMU_ENABLE) == TRUE
 !include RuyiPlatformPkg/Emulator.fdf.inc
-# Raw files are loaded only for the selected AMD GCN controller class.
-FILE FREEFORM = d4d2e038-f479-44fa-a978-7181b08d532d {
-  SECTION RAW = $(WORKSPACE)/AmdGop/Arm64Gop_1_68.efi
-}
-!endif
+!include RuyiPlatformPkg/AmdGop.fdf.inc
 !include RuyiPlatformPkg/Network.fdf.inc
 !if $(NETWORK_ENABLE) == TRUE
 INF SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
