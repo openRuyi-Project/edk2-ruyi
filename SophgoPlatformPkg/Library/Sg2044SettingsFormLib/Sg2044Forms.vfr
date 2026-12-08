@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+#include <Uefi/UefiMultiPhase.h>
+#include "Sg2044Forms.h"
+#include <Form/PlatformSettingsFormset.h>
+  efivarstore SG2044_LARGE_BAR,
+    attribute = EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
+    name = LargeBar,
+    guid = SG2044_SETTINGS_VARIABLE_GUID;
+  efivarstore SG2044_ISA_MODE,
+    attribute = EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
+    name = Rva23U64Mode,
+    guid = SG2044_SETTINGS_VARIABLE_GUID;
+#include <Form/PlatformSettingsQuestions.h>
+    oneof varid = LargeBar.Enabled,
+      prompt = STRING_TOKEN(STR_LARGE_BAR),
+      help = STRING_TOKEN(STR_LARGE_BAR_HELP),
+      flags = RESET_REQUIRED,
+      option text = STRING_TOKEN(STR_DISABLED), value = 0, flags = DEFAULT | MANUFACTURING;
+      option text = STRING_TOKEN(STR_ENABLED), value = 1, flags = 0;
+    endoneof;
+#define RVA23U64_VARID Rva23U64Mode.Mode
+#include <Form/Rva23U64Question.h>
+  endform;
+endformset;

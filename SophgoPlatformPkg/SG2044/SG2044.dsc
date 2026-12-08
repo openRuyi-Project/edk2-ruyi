@@ -128,7 +128,10 @@
   SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
   RuyiPlatformPkg/Drivers/EqosSnpDxe/EqosSnpDxe.inf
   RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf
-  RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf
+  RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf {
+    <LibraryClasses>
+      PlatformSettingsFormLib|SophgoPlatformPkg/Library/Sg2044SettingsFormLib/Sg2044SettingsFormLib.inf
+  }
   SophgoPlatformPkg/Drivers/Sg2042MacDxe/Sg2042MacDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044NvDxe/Sg2044NvDxe.inf
   MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf {
@@ -140,7 +143,6 @@
       NULL|RuyiPlatformPkg/Library/NvReadyLib/NvReadyLib.inf
   }
   SophgoPlatformPkg/Drivers/Sg2044IsaDxe/Sg2044IsaDxe.inf
-  SophgoPlatformPkg/Drivers/Sg2044PcieSettingsDxe/Sg2044PcieSettingsDxe.inf
   SophgoPlatformPkg/Drivers/Sg2044PciDxe/Sg2044PciDxe.inf
   RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf
   MdeModulePkg/Bus/Pci/PciHostBridgeDxe/PciHostBridgeDxe.inf

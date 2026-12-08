@@ -1,15 +1,19 @@
 ## SPDX-License-Identifier: BSD-2-Clause-Patent
 [Defines]
   INF_VERSION = 0x0001001B
-  BASE_NAME = Sg2044PcieSettingsDxe
-  FILE_GUID = 19252eae-4e29-4def-b147-3643a349b2a1
+  BASE_NAME = Sg2044SettingsFormLib
+  FILE_GUID = b4451538-76e4-4c79-98df-946da08a01b9
   MODULE_TYPE = DXE_DRIVER
-  ENTRY_POINT = Sg2044SettingsEntry
+  LIBRARY_CLASS = PlatformSettingsFormLib|DXE_DRIVER
 [Sources]
-  Settings.c
-  Settings.h
-  PcieForms.vfr
+  Sg2044.c
+  Sg2044Forms.vfr
+  Sg2044Forms.h
   Strings.uni
+  # BaseTools scans listed source files for HII string references.
+  ../../../RuyiPlatformPkg/Include/Form/PlatformSettingsFormset.h
+  ../../../RuyiPlatformPkg/Include/Form/PlatformSettingsQuestions.h
+  ../../../RuyiPlatformPkg/Include/Form/Rva23U64Question.h
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
@@ -18,19 +22,13 @@
 [LibraryClasses]
   FdtBoardInfoLib
   FdtLib
-  HiiLib
   PcdLib
   UefiBootServicesTableLib
   UefiRuntimeServicesTableLib
-  UefiDriverEntryPoint
+[Protocols]
+  gEfiVariableWriteArchProtocolGuid
 [Guids]
   gSg2044PcieSettingsGuid
   gEfiIfrFrontPageGuid
-[Protocols]
-  gEfiDevicePathProtocolGuid
-  gEfiHiiDatabaseProtocolGuid
-  gEfiVariableWriteArchProtocolGuid
 [Pcd]
   gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable
-[Depex]
-  gEfiVariableWriteArchProtocolGuid AND gEfiHiiDatabaseProtocolGuid

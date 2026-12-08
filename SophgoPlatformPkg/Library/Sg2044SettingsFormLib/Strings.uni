@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+#include <Form/PlatformSettings.uni>
+#include <Form/Rva23U64.uni>
+#string STR_LARGE_BAR #language en-US "Large BAR"
+#string STR_LARGE_BAR_HELP #language en-US "Enable a 128 GiB prefetchable window for slot 2 on SRD3-10 or slot 3 on SRD3-12. This disables slot 1. Save and restart to apply."
