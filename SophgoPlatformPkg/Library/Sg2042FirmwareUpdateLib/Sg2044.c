@@ -22,11 +22,8 @@ IsErased (CONST UINT8 *Data, UINTN Bytes)
 }
 
 STATIC EFI_STATUS
-CheckImage (CONST UINT8 *Image, UINTN Size)
+CheckImage (CONST UINT8 *Image, UINTN Size, CONST VOID *Fdt)
 {
-  CONST COREBOOT_IMAGE_LAYOUT Layout = {
-    "sophgo,srd3-10", "CONFIG_BOARD_SOPHGO_SRD3_10=y", NULL, 0x80200000, SIZE_8MB
-  };
   if (Image == NULL || Size != IMAGE_SIZE) { return EFI_BAD_BUFFER_SIZE; }
   if (!IsErased (Image + PENDING_TABLE, SIZE_4KB)) { return EFI_COMPROMISED_DATA; }
   CONST UINT8 *Table = Image + SG2044_TABLE;
@@ -43,9 +40,18 @@ CheckImage (CONST UINT8 *Image, UINTN Size)
   CONST UINT8 *Rom = Image + SG2044_COREBOOT;
   EFI_STATUS Status = ValidateRomMap (Rom);
   if (EFI_ERROR (Status)) { return Status; }
-  // SRD3-10 coreboot reads the saved emulator selection with this driver.
+  // Both boards use the same coreboot configuration. Match the DTB
+  // against the running board before allowing an update.
+  BOOLEAN Srd312 = FdtStringListSearch (Fdt, 0, "compatible", "sophgo,srd3-12") >= 0;
+  if (!Srd312 && FdtStringListSearch (Fdt, 0, "compatible", "sophgo,srd3-10") < 0) {
+    return EFI_UNSUPPORTED;
+  }
+  CONST COREBOOT_IMAGE_LAYOUT Layout = {
+    Srd312 ? "sophgo,srd3-12" : "sophgo,srd3-10", "CONFIG_BOARD_SOPHGO_SRD3_10=y", NULL, 0x80200000, SIZE_8MB
+  };
   return CorebootImageValidateDtbWithPayload (
-           Rom + CBFS_OFFSET, SIZE_8MB - CBFS_OFFSET, &Layout, "sg2044-sophgo-srd3-10.dtb",
+           Rom + CBFS_OFFSET, SIZE_8MB - CBFS_OFFSET, &Layout,
+           Srd312 ? "sg2044-sophgo-srd3-12.dtb" : "sg2044-sophgo-srd3-10.dtb",
            "CONFIG_DRIVERS_EFI_VARIABLE_STORE=y", "fallback/opensbi-rva23"
            );
 }
@@ -67,7 +73,7 @@ CompareFlash (SG2042_SPI_NOR *Nor, UINT32 Start, CONST UINT8 *Expected, UINT32 S
 }
 
 STATIC EFI_STATUS
-CheckTarget (SG2042_SPI_NOR *Nor, CONST UINT8 *Image, BOOLEAN *TableChanged)
+CheckUpdate (SG2042_SPI_NOR *Nor, CONST UINT8 *Image, UINTN Size, BOOLEAN *TableChanged)
 {
   CONST VOID *Fdt;
   RUYI_BOARD_INFO Info;
@@ -75,7 +81,8 @@ CheckTarget (SG2042_SPI_NOR *Nor, CONST UINT8 *Image, BOOLEAN *TableChanged)
   UINT32 Start;
   EFI_STATUS Status = FdtBoardInfoGet (&Info, &Fdt);
   if (EFI_ERROR (Status)) { return Status; }
-  if (FdtStringListSearch (Fdt, 0, "compatible", "sophgo,srd3-10") < 0) { return EFI_UNSUPPORTED; }
+  Status = CheckImage (Image, Size, Fdt);
+  if (EFI_ERROR (Status)) { return Status; }
   Status = Sg2044OpenBootFlash (Fdt, Nor);
   if (!EFI_ERROR (Status)) { Status = Sg2042SpiRead (Nor, SG2044_TABLE, sizeof (Table), Table); }
   if (EFI_ERROR (Status)) { return Status; }
@@ -112,16 +119,15 @@ VOID
 PlatformFirmwareUpdateGetInfo (PLATFORM_FIRMWARE_UPDATE_INFO *Info)
 {
   Info->ImageSize = IMAGE_SIZE;
-  Info->PreservationNotice = L"The update installs SRD3-10 firmware on SPI0 and preserves UEFI variables and PCIe settings.";
+  Info->PreservationNotice = L"The update installs SG2044 firmware on SPI0 and preserves UEFI variables and PCIe settings.";
 }
 
 EFI_STATUS
 PlatformFirmwareUpdateValidate (CONST VOID *Image, UINTN Size)
 {
   SG2042_SPI_NOR Nor;
-  EFI_STATUS Status = CheckImage (Image, Size);
   BOOLEAN TableChanged;
-  return EFI_ERROR (Status) ? Status : CheckTarget (&Nor, Image, &TableChanged);
+  return CheckUpdate (&Nor, Image, Size, &TableChanged);
 }
 
 EFI_STATUS
@@ -129,9 +135,8 @@ PlatformFirmwareUpdate (CONST VOID *Buffer, UINTN Size, FIRMWARE_UPDATE_PROGRESS
 {
   CONST UINT8 *Image = Buffer;
   SG2042_SPI_NOR Nor;
-  EFI_STATUS Status = CheckImage (Image, Size);
   BOOLEAN TableChanged;
-  if (!EFI_ERROR (Status)) { Status = CheckTarget (&Nor, Image, &TableChanged); }
+  EFI_STATUS Status = CheckUpdate (&Nor, Image, Size, &TableChanged);
   if (EFI_ERROR (Status)) { return Status; }
   UINT32 Tail = PENDING_TABLE + SIZE_4KB;
   CONST SOPHGO_FLASH_REGION Regions[] = {
