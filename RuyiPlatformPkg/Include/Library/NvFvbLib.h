@@ -56,6 +56,7 @@ typedef struct {
   EFI_FVB_ATTRIBUTES_2                   Attributes;
   BOOLEAN                                Busy;
   BOOLEAN                                Faulted;
+  BOOLEAN                                Stale;
   BOOLEAN                                WriteLocked;
   UINT8                                  Scratch[NV_BLOCK_SIZE];
   UINT8                                  Expected[NV_BLOCK_SIZE];

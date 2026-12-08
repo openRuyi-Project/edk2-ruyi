@@ -111,6 +111,35 @@ BlockSize (
 }
 
 STATIC EFI_STATUS
+Refresh (
+  NV_FVB  *F,
+  UINT32  Offset,
+  UINTN   Bytes
+  );
+
+/* Reload the mirror after the flash reported EFI_NOT_READY. */
+STATIC EFI_STATUS
+Resync (
+  NV_FVB  *F
+  )
+{
+  if (!F->Stale) {
+    return EFI_SUCCESS;
+  }
+
+  for (UINT32 Lba = 0; Lba < F->Blocks; Lba++) {
+    EFI_STATUS  Status = Refresh (F, Lba * NV_BLOCK_SIZE, NV_BLOCK_SIZE);
+
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+  }
+
+  F->Stale = FALSE;
+  return EFI_SUCCESS;
+}
+
+STATIC EFI_STATUS
 Range (
   NV_FVB   *F,
   EFI_LBA  Lba,
@@ -131,6 +160,12 @@ Range (
 
   if (F->Busy) {
     return EFI_NOT_READY;
+  }
+
+  EFI_STATUS  Status = Resync (F);
+
+  if (EFI_ERROR (Status)) {
+    return Status;
   }
 
   if (*Bytes > NV_BLOCK_SIZE - Offset) {
@@ -176,7 +211,13 @@ Refresh (
                                   );
 
   if (EFI_ERROR (Status)) {
-    F->Faulted = TRUE;
+    /* EFI_NOT_READY reports that the flash was not accessed. */
+    if (Status == EFI_NOT_READY) {
+      F->Stale = TRUE;
+    } else {
+      F->Faulted = TRUE;
+    }
+
     return Status;
   }
 
@@ -260,6 +301,12 @@ Erase (
     return F->Faulted ? EFI_DEVICE_ERROR : EFI_NOT_READY;
   }
 
+  EFI_STATUS  Status = Resync (F);
+
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
   if (!(F->Attributes & EFI_FVB2_WRITE_STATUS)) {
     return EFI_WRITE_PROTECTED;
   }
@@ -283,7 +330,7 @@ Erase (
 
   VA_END (Args);
   F->Busy = TRUE;
-  EFI_STATUS  Status = EFI_SUCCESS;
+  Status   = EFI_SUCCESS;
 
   VA_START (Args, Protocol);
   while (TRUE) {
