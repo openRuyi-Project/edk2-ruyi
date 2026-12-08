@@ -41,8 +41,6 @@
   K3QspiLib|SpacemitPlatformPkg/Library/K3QspiLib/K3QspiLib.inf
   BootProgressLib|RuyiPlatformPkg/Library/BootProgressLib/BootProgressLib.inf
   BootManagerLib|RuyiPlatformPkg/Library/BootManagerLib/BootManagerLib.inf
-  BootLogoLib|MdeModulePkg/Library/BootLogoLib/BootLogoLib.inf
-  BmpSupportLib|MdeModulePkg/Library/BaseBmpSupportLib/BaseBmpSupportLib.inf
   SnpAdapterInfoLib|RuyiPlatformPkg/Library/SnpAdapterInfoLib/SnpAdapterInfoLib.inf
   Rtl812xSnpLib|RuyiPlatformPkg/Library/Rtl812xSnpLib/Rtl812xSnpLib.inf
   PlatformMacAddressLib|SpacemitPlatformPkg/Library/K3BoardMacLib/K3BoardMacLib.inf
@@ -176,7 +174,6 @@
   VariablePolicyLib|MdeModulePkg/Library/VariablePolicyLib/VariablePolicyLibRuntimeDxe.inf
 
 [PcdsFixedAtBuild]
-  gEfiMdeModulePkgTokenSpaceGuid.PcdFrontPageLogoEnable|TRUE
   # K3 DRAM starts above 4 GiB; SMBIOS 2.x cannot address its tables.
   gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosEntryPointProvideMethod|0x2
   # Runtime code/data measured at 236/1512 KiB, excluding the bounded GOP buffer.
@@ -316,8 +313,6 @@
 !if $(K3_GOP_ENABLE) == TRUE
   SpacemitPlatformPkg/Drivers/K3DpuGopDxe/K3DpuGopDxe.inf
 !endif
-  RuyiPlatformPkg/Drivers/LogoDxe/LogoDxe.inf
-  MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
   MdeModulePkg/Universal/Console/ConPlatformDxe/ConPlatformDxe.inf
   MdeModulePkg/Universal/Console/ConSplitterDxe/ConSplitterDxe.inf
   MdeModulePkg/Universal/BdsDxe/BdsDxe.inf {
