@@ -40,7 +40,7 @@ APRIORI DXE {
   INF MdeModulePkg/Universal/ReportStatusCodeRouter/RuntimeDxe/ReportStatusCodeRouterRuntimeDxe.inf
   INF MdeModulePkg/Universal/StatusCodeHandler/RuntimeDxe/StatusCodeHandlerRuntimeDxe.inf
 }
-!include Silicon/RISC-V/RiscV.fdf.inc
+!include SophgoPlatformPkg/Dxe.fdf.inc
 !include NetworkPkg/Network.fdf.inc
 INF RuyiPlatformPkg/Drivers/SystemInfoDxe/SystemInfoDxe.inf
 INF SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
