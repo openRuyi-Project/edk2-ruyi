@@ -5,7 +5,7 @@
 #include <Library/IoLib.h>
 #include <Library/PrintLib.h>
 
-CONST CHAR8 mCpuName[] = "SG2044 C920";
+CONST CHAR8 mCpuName[] = "SG2044 C920V2";
 CONST UINT16 mMemoryDevices = 1;
 
 UINT64 CpuClock (CONST VOID *Fdt)

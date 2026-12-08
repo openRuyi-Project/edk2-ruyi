@@ -58,7 +58,7 @@ PlatformCpuInfo (
   UnicodeSPrint (Text, sizeof (Text), L"%a", Info.Model);
   EMIT (L"System", Text);
   EMIT (L"Processor", L"SOPHGO SG2044");
-  UnicodeSPrint (Text, sizeof (Text), L"%u C920", Info.CoreCount);
+  UnicodeSPrint (Text, sizeof (Text), L"%u C920V2", Info.CoreCount);
   EMIT (L"Enabled cores", Text);
   UnicodeSPrint (Text, sizeof (Text), L"%Lu", Info.BootHart);
   EMIT (L"Boot hart", Text);

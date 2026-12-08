@@ -7,7 +7,7 @@
 #include <Library/PrintLib.h>
 #include <Library/Sg2042ClockLib.h>
 
-CONST CHAR8 mCpuName[] = "SG2042 C920";
+CONST CHAR8 mCpuName[] = "SG2042 C920V1";
 CONST UINT16 mMemoryDevices = 4;
 
 UINT64 CpuClock (CONST VOID *Fdt)
