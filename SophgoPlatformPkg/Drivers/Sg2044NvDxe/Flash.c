@@ -5,14 +5,14 @@
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
-#include <Library/FdtHardwareLib.h>
+#include <Library/DxeServicesTableLib.h>
 #include <Library/FdtLib.h>
 #include <Library/HobLib.h>
-#include <Library/IoLib.h>
 #include <Library/NvStorageLib.h>
 #include <Library/PcdLib.h>
 #include <Library/Sg2044BootFlashLib.h>
 #include <Library/UefiBootServicesTableLib.h>
+#include <Library/UefiRuntimeLib.h>
 
 STATIC SG2042_SPI_NOR mNor = { .Sg2044 = TRUE };
 STATIC UINT32 mStart;
@@ -41,6 +41,16 @@ Erase (VOID *Context, UINT32 Offset)
   return InStore (Offset, SIZE_4KB) ? Sg2042SpiErase (&mNor, Offset) : EFI_INVALID_PARAMETER;
 }
 
+STATIC VOID
+ConvertFlash (VOID)
+{
+  if (EFI_ERROR (EfiConvertPointer (0, (VOID **)&mNor.Base)) ||
+      EFI_ERROR (EfiConvertPointer (0, (VOID **)&mNor.Gate))) {
+    mNor.Base = 0;
+    mNor.Gate = 0;
+  }
+}
+
 STATIC EFI_STATUS
 InstallBoardStore (VOID)
 {
@@ -51,12 +61,22 @@ InstallBoardStore (VOID)
   VOID *Fdt = (VOID *)(UINTN)ReadUnaligned64 (GET_GUID_HOB_DATA (Hob));
   if (Fdt == NULL || FdtCheckHeader (Fdt)) { return EFI_COMPROMISED_DATA; }
   UINT8 Table[SIZE_4KB];
-  EFI_STATUS Status = Sg2044OpenBootFlash (Fdt, &mNor);
+  EFI_STATUS Status = Sg2044ReserveBootFlash (Fdt);
+  if (!EFI_ERROR (Status)) { Status = Sg2044OpenBootFlash (Fdt, &mNor); }
   if (!EFI_ERROR (Status)) { Status = Sg2042SpiRead (&mNor, SG2044_TABLE, sizeof (Table), Table); }
   if (!EFI_ERROR (Status)) { Status = Sg2044FindVariableStore (Table, &mStart); }
   if (EFI_ERROR (Status)) { return Status; }
-  // Linux owns the controller after ExitBootServices. FVB writes are then locked.
-  return NvStorageInstallLayout (&Ops, mStart, NULL, &Layout, FALSE, TRUE);
+  // Both pages were registered as MMIO by Sg2044OpenBootFlash.
+  UINT64 Attributes = EFI_MEMORY_UC | EFI_MEMORY_RUNTIME;
+  Status = gDS->SetMemorySpaceAttributes (mNor.Base, EFI_PAGE_SIZE, Attributes);
+  if (!EFI_ERROR (Status)) {
+    Status = gDS->SetMemorySpaceAttributes (mNor.Gate & ~(UINTN)EFI_PAGE_MASK, EFI_PAGE_SIZE, Attributes);
+  }
+  BOOLEAN BootOnly = EFI_ERROR (Status);
+  if (BootOnly) {
+    DEBUG ((DEBUG_WARN, "SG2044 SPI0 runtime MMIO unavailable (%r), limiting writes to boot services\n", Status));
+  }
+  return NvStorageInstallLayout (&Ops, mStart, BootOnly ? NULL : ConvertFlash, &Layout, FALSE, BootOnly);
 }
 
 EFI_STATUS EFIAPI

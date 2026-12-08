@@ -50,24 +50,77 @@ Sg2044FindVariableStore (CONST UINT8 *Table, UINT32 *Start)
   return EFI_SUCCESS;
 }
 
+#define CLK_GATE_AHB_SPIFMC  118U
+
+typedef struct {
+  INT32         Node;
+  UINTN         Base;
+  UINTN         ClockBase;
+} BOOT_FLASH_RESOURCES;
+
+STATIC EFI_STATUS
+GetBootFlashResources (CONST VOID *Fdt, BOOT_FLASH_RESOURCES *Boot)
+{
+  INT32 Node = FdtPathOffset (Fdt, "/soc/spi@7001000000");
+  if (Node < 0 || FdtStringListSearch (Fdt, Node, "compatible", "sophgo,sg2044-spifmc-nor") < 0 ||
+      !FdtNodeEnabled (Fdt, FdtParentOffset (Fdt, Node))) {
+    return EFI_NOT_FOUND;
+  }
+  INT32 Length;
+  if (!FdtNodeEnabled (Fdt, Node)) {
+    CONST CHAR8 *State = FdtGetProp (Fdt, Node, "status", &Length);
+    if (State == NULL || Length != sizeof ("reserved") || CompareMem (State, "reserved", sizeof ("reserved"))) {
+      return EFI_NOT_FOUND;
+    }
+  }
+
+  EFI_STATUS Status = FdtGetMmio (Fdt, Node, 0, EFI_PAGE_SIZE, &Boot->Base, NULL);
+  if (EFI_ERROR (Status)) { return Status; }
+  if (Boot->Base != 0x7001000000ULL) { return EFI_UNSUPPORTED; }
+  CONST UINT32 *Clocks = FdtGetProp (Fdt, Node, "clocks", &Length);
+  if (!Clocks || Length != 2 * sizeof (*Clocks) || Fdt32ToCpu (Clocks[1]) != CLK_GATE_AHB_SPIFMC) {
+    return EFI_UNSUPPORTED;
+  }
+  INT32 Provider = FdtNodeOffsetByPhandle (Fdt, Fdt32ToCpu (Clocks[0]));
+  if (!FdtNodeEnabled (Fdt, Provider) ||
+      FdtStringListSearch (Fdt, Provider, "compatible", "sophgo,sg2044-clk") < 0) {
+    return EFI_UNSUPPORTED;
+  }
+  CONST UINT32 *Cells = FdtGetProp (Fdt, Provider, "#clock-cells", &Length);
+  if (Cells == NULL || Length != sizeof (*Cells) || Fdt32ToCpu (*Cells) != 1) {
+    return EFI_COMPROMISED_DATA;
+  }
+  Status = FdtGetMmio (Fdt, Provider, 0, EFI_PAGE_SIZE, &Boot->ClockBase, NULL);
+  if (EFI_ERROR (Status)) { return Status; }
+  if (Boot->ClockBase & EFI_PAGE_MASK) { return EFI_UNSUPPORTED; }
+  Boot->Node = Node;
+  return EFI_SUCCESS;
+}
+
 EFI_STATUS
 Sg2044OpenBootFlash (CONST VOID *Fdt, SG2042_SPI_NOR *Nor)
 {
-  INT32 Node = FdtPathOffset (Fdt, "/soc/spi@7001000000");
-  if (!FdtNodeEnabled (Fdt, Node) || FdtStringListSearch (Fdt, Node, "compatible", "sophgo,sg2044-spifmc-nor") < 0) {
-    return EFI_NOT_FOUND;
-  }
-  EFI_STATUS Status = FdtGetMmio (Fdt, Node, 0, EFI_PAGE_SIZE, &Nor->Base, NULL);
+  BOOT_FLASH_RESOURCES Boot;
+  EFI_STATUS Status = GetBootFlashResources (Fdt, &Boot);
   if (EFI_ERROR (Status)) { return Status; }
-  Node = FdtNodeOffsetByCompatible (Fdt, -1, "sophgo,sg2044-clk");
-  UINTN Clock;
-  Status = FdtGetMmio (Fdt, Node, 0, 8, &Clock, NULL);
-  if (!EFI_ERROR (Status)) { Status = FdtMapMmio (Clock, EFI_PAGE_SIZE); }
-  if (!EFI_ERROR (Status)) { Status = FdtMapMmio (Nor->Base, EFI_PAGE_SIZE); }
+  Status = FdtMapMmio (Boot.ClockBase, EFI_PAGE_SIZE);
+  if (!EFI_ERROR (Status)) { Status = FdtMapMmio (Boot.Base, EFI_PAGE_SIZE); }
   if (EFI_ERROR (Status)) { return Status; }
-  Nor->Gate = Clock + 4;
+
+  Nor->Base = Boot.Base;
+  Nor->Gate = Boot.ClockBase + 4;
+  Nor->Sg2044 = TRUE;
   MmioOr32 (Nor->Gate, SG2044_SPIFMC_GATE);
   UINT8 Id[3];
-  Nor->Sg2044 = TRUE;
   return Sg2042SpiReadId (Nor, Id);
+}
+
+EFI_STATUS
+Sg2044ReserveBootFlash (VOID *Fdt)
+{
+  BOOT_FLASH_RESOURCES Boot;
+  EFI_STATUS Status = GetBootFlashResources (Fdt, &Boot);
+  if (EFI_ERROR (Status)) { return Status; }
+
+  return Sg2042SpiReserve (Fdt, Boot.Node, "firmware-spi0");
 }

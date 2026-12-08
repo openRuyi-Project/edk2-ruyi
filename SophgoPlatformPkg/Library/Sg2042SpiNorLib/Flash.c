@@ -40,6 +40,7 @@ Wait (UINTN Base, UINTN Register, UINT32 Mask, UINT32 Expected)
 STATIC EFI_STATUS
 Command (CONST SG2042_SPI_NOR *Nor, UINT8 Op, BOOLEAN Addressed, UINT32 Address, UINT8 *Buffer, UINTN Bytes, BOOLEAN Input)
 {
+  if (!Nor->Base || !Nor->Gate) { return EFI_NOT_READY; }
   UINTN Base = CpuMmioAddress (Nor->Base);
   UINT32 Mode = WITH_COMMAND | GO;
   UINTN Length = Bytes;

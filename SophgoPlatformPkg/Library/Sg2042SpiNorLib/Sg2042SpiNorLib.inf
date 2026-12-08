@@ -7,11 +7,16 @@
   LIBRARY_CLASS = Sg2042SpiNorLib
 [Sources]
   Flash.c
+  Reserve.c
 [Packages]
   MdePkg/MdePkg.dec
   RuyiPlatformPkg/RuyiPlatformPkg.dec
   SophgoPlatformPkg/SophgoPlatformPkg.dec
 [LibraryClasses]
+  BaseLib
   BaseMemoryLib
   CpuMmioAddressLib
+  FdtHardwareLib
+  FdtLib
   IoLib
+  MemoryAllocationLib

@@ -20,3 +20,8 @@ EFI_STATUS Sg2042SpiReadUid (CONST SG2042_SPI_NOR *Nor, UINT8 Uid[16]);
 EFI_STATUS Sg2042SpiRead (CONST SG2042_SPI_NOR *Nor, UINT32 Offset, UINTN Bytes, VOID *Buffer);
 EFI_STATUS Sg2042SpiProgram (CONST SG2042_SPI_NOR *Nor, UINT32 Offset, UINTN Bytes, CONST VOID *Buffer);
 EFI_STATUS Sg2042SpiErase (CONST SG2042_SPI_NOR *Nor, UINT32 Offset);
+
+// Mark an SPI flash controller node as reserved and add an always-on
+// regulator-fixed-clock node named regulator-<Label> that holds its clock.
+// Both changes are written together or not at all.
+EFI_STATUS Sg2042SpiReserve (VOID *Fdt, INT32 Node, CONST CHAR8 *Label);
