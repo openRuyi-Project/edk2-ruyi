@@ -140,11 +140,7 @@ INF SiFivePlatformPkg/Drivers/Fu740GemDxe/Fu740GemDxe.inf
     PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
   }
 
-[Rule.Common.UEFI_APPLICATION.SETUP]
-  FILE APPLICATION = $(NAMED_GUID) {
-    UI STRING = "Firmware Setup"
-    PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
-  }
+!include RuyiPlatformPkg/Setup.fdf.inc
 
 [Rule.Common.DXE_DRIVER.BINARY]
   FILE DRIVER = $(NAMED_GUID) {
