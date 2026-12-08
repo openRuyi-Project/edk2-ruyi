@@ -48,8 +48,6 @@
   NetworkBootConfigLib|RuyiPlatformPkg/Library/PlatformNetworkBootConfigLib/PlatformNetworkBootConfigLib.inf
   BootProgressLib|RuyiPlatformPkg/Library/BootProgressLib/BootProgressLib.inf
   BootManagerLib|RuyiPlatformPkg/Library/BootManagerLib/BootManagerLib.inf
-  BootLogoLib|MdeModulePkg/Library/BootLogoLib/BootLogoLib.inf
-  BmpSupportLib|MdeModulePkg/Library/BaseBmpSupportLib/BaseBmpSupportLib.inf
   FdtHardwareLib|RuyiPlatformPkg/Library/FdtHardwareLib/FdtHardwareLib.inf
   NvStorageLib|RuyiPlatformPkg/Library/NvStorageLib/NvStorageLib.inf
   DmaLib|EmbeddedPkg/Library/NonCoherentDmaLib/NonCoherentDmaLib.inf
@@ -75,7 +73,6 @@
 [PcdsFixedAtBuild]
   # Keep the fallback time saved by previous SG2042 test builds.
   gRuyiPlatformTokenSpaceGuid.PcdVirtualRtcTimeVariableName|L"Sg2042VirtualTime"
-  gEfiMdeModulePkgTokenSpaceGuid.PcdFrontPageLogoEnable|TRUE
   # Match RiscVVirt: avoid walking entire lists on every network/pool operation.
   gEfiMdePkgTokenSpaceGuid.PcdMaximumLinkedListLength|0
   # C920 uses XTheadMae for page memory types.
@@ -161,8 +158,6 @@
 
 [Components]
   SophgoPlatformPkg/Drivers/Sg2042NvDxe/Sg2042NvDxe.inf
-  RuyiPlatformPkg/Drivers/LogoDxe/LogoDxe.inf
-  MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
   MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf {
     <LibraryClasses>
       NULL|RuyiPlatformPkg/Library/NvReadyLib/FtwReadyLib.inf

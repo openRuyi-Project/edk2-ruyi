@@ -40,15 +40,7 @@ INF  SecurityPkg/VariableAuthenticated/SecureBootConfigDxe/SecureBootConfigDxe.i
 !endif
 
 INF RuleOverride = SETUP MdeModulePkg/Application/UiApp/UiApp.inf
-!if $(PLATFORM_NAME) == SG2042
-INF  RuyiPlatformPkg/Drivers/LogoDxe/LogoDxe.inf
-INF  MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
-FILE FREEFORM = b9317e41-2a84-4d83-8e31-a67838815ff2 {
-  SECTION RAW = RuyiPlatformPkg/Drivers/LogoDxe/RuyiFirmware.bmp
-}
-!else
-INF  MdeModulePkg/Logo/LogoDxe.inf
-!endif
+!include RuyiPlatformPkg/Logo.fdf.inc
 INF  MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
 INF  MdeModulePkg/Universal/DisplayEngineDxe/DisplayEngineDxe.inf
 INF  MdeModulePkg/Universal/DriverHealthManagerDxe/DriverHealthManagerDxe.inf
