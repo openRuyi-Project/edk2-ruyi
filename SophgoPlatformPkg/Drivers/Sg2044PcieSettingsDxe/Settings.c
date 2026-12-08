@@ -41,8 +41,9 @@ Sg2044SettingsEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   RUYI_BOARD_INFO Info;
   CONST VOID *Fdt;
   EFI_STATUS Status = FdtBoardInfoGet (&Info, &Fdt);
-  if (EFI_ERROR (Status) || FdtStringListSearch (Fdt, 0, "compatible", "sophgo,srd3-10") < 0 ||
-      PcdGetBool (PcdEmuVariableNvModeEnable)) {
+  if (EFI_ERROR (Status) || PcdGetBool (PcdEmuVariableNvModeEnable) ||
+      (FdtStringListSearch (Fdt, 0, "compatible", "sophgo,srd3-10") < 0 &&
+       FdtStringListSearch (Fdt, 0, "compatible", "sophgo,srd3-12") < 0)) {
     return EFI_UNSUPPORTED;
   }
   Status = EnsureSetting (L"LargeBar", 1);

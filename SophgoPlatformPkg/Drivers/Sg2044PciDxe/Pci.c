@@ -24,7 +24,6 @@
 #include <Protocol/PciIo.h>
 #include <Protocol/PlatformPciController.h>
 
-#define MAX_PORTS          5
 #define ATU_STRIDE         0x200
 #define ATU_INBOUND        0x100
 #define ATU_INCREASE_SIZE  BIT13
@@ -59,9 +58,12 @@ typedef struct {
   BOOLEAN    ConfigReady;
 } SG2044_PORT;
 
-STATIC SG2044_PORT                    mPorts[MAX_PORTS];
-STATIC PCI_ROOT_BRIDGE                mRoots[MAX_PORTS];
-STATIC UINT64                         mIoBases[MAX_PORTS];
+// Linux numbers the shared ports 0..4. SRD3-12 adds the second x4 port
+// of C2C1 wrapper 0 as domain 5, between firmware segments 4 and 6.
+STATIC CONST UINT8                    mSegments[] = { 0, 2, 4, 6, 8, 5 };
+STATIC SG2044_PORT                    mPorts[ARRAY_SIZE (mSegments)];
+STATIC PCI_ROOT_BRIDGE                mRoots[ARRAY_SIZE (mSegments)];
+STATIC UINT64                         mIoBases[ARRAY_SIZE (mSegments)];
 STATIC RUYI_MULTI_ROOT_PCI_CONTROLLER mHost;
 
 STATIC EFI_STATUS
@@ -89,12 +91,11 @@ ReadPort (CONST VOID *Fdt, INT32 Node, SG2044_PORT *Port, PCI_ROOT_BRIDGE *Root)
 {
   INT32        Len;
   CONST UINT32 *P = FdtGetProp (Fdt, Node, "linux,pci-domain", &Len);
-  if ((P == NULL) || (Len != 4) || (Fdt32ToCpu (*P) >= MAX_PORTS)) {
+  if ((P == NULL) || (Len != 4) || (Fdt32ToCpu (*P) >= ARRAY_SIZE (mSegments))) {
     return EFI_COMPROMISED_DATA;
   }
   UINT32 Domain = Fdt32ToCpu (*P);
-  // The SRD3-10 binding packs the five even firmware segments into 0..4.
-  Root->Segment = 2 * Domain;
+  Root->Segment = mSegments[Domain];
   P = FdtGetProp (Fdt, Node, "bus-range", &Len);
   if ((P == NULL) || (Len != 8) || (P[0] != 0) || (Fdt32ToCpu (P[1]) != 255)) {
     return EFI_UNSUPPORTED;
@@ -418,19 +419,19 @@ QuiesceC2c0 (CONST VOID *Tree, UINTN *DonorApp)
 STATIC EFI_STATUS
 ReadRoots (CONST VOID *Fdt, UINTN *Count)
 {
-  UINT32 Domains = 0;
+  UINT32 Segments = 0;
   INT32 Node = -1;
   *Count = 0;
   ZeroMem (mPorts, sizeof (mPorts));
   ZeroMem (mRoots, sizeof (mRoots));
   while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "sophgo,sg2044-pcie")) >= 0) {
     if (!FdtNodeEnabled (Fdt, Node)) { continue; }
-    if (*Count >= MAX_PORTS) { return EFI_COMPROMISED_DATA; }
+    if (*Count >= ARRAY_SIZE (mPorts)) { return EFI_COMPROMISED_DATA; }
     EFI_STATUS Status = ReadPort (Fdt, Node, &mPorts[*Count], &mRoots[*Count]);
     if (EFI_ERROR (Status)) { return Status; }
-    UINT32 Bit = 1U << (mRoots[*Count].Segment / 2);
-    if (Domains & Bit) { return EFI_COMPROMISED_DATA; }
-    Domains |= Bit;
+    UINT32 Bit = 1U << mRoots[*Count].Segment;
+    if (Segments & Bit) { return EFI_COMPROMISED_DATA; }
+    Segments |= Bit;
     (*Count)++;
   }
   return *Count ? EFI_SUCCESS : EFI_NOT_FOUND;
@@ -445,7 +446,7 @@ Sg2044PciEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   if (EFI_ERROR (Status)) {
     return Status;
   }
-  // The SRD3-10 CPU-mode handoff has one contiguous DRAM bank.
+  // The SG2044 CPU-mode handoff has one contiguous DRAM bank.
   UINTN RamBase, RamSize;
   INT32 Node = FdtPathOffset (Fdt, "/memory@80000000");
   Status = FdtGetMmio (Fdt, Node, 0, EFI_PAGE_SIZE, &RamBase, &RamSize);
@@ -467,7 +468,7 @@ Sg2044PciEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   Status = gRT->GetVariable (L"LargeBar", &gSg2044PcieSettingsGuid, NULL, &Bytes, &Selected);
   if (!EFI_ERROR (Status) && Bytes == sizeof (Selected) && Selected == 1) {
     VOID *Tree = NULL;
-    Status = Srd310LargeBarTree (Fdt, &Tree);
+    Status = Sg2044LargeBarTree (Fdt, &Tree);
     if (!EFI_ERROR (Status)) { Status = ReadRoots (Tree, &Count); }
     if (!EFI_ERROR (Status)) { Status = QuiesceC2c0 (Tree, &DonorApp); }
     if (!EFI_ERROR (Status)) {

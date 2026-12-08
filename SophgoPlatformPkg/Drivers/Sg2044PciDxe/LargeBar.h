@@ -2,4 +2,4 @@
 #pragma once
 #include <Uefi.h>
 
-EFI_STATUS Srd310LargeBarTree (CONST VOID *Original, VOID **Result);
+EFI_STATUS Sg2044LargeBarTree (CONST VOID *Original, VOID **Result);

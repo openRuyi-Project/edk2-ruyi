@@ -5,7 +5,7 @@
 #include <Library/FdtLib.h>
 #include <Library/MemoryAllocationLib.h>
 
-// C2C0 apertures assigned to segment 0 in Large BAR mode.
+// Both SRD3 boards assign these C2C0 apertures to segment 0 in Large BAR mode.
 STATIC CONST UINT32 mRanges[] = {
   0x01000000, 0, 0,          0,    0x50000000, 0,    0x00100000,
   0x02000000, 0, 0x58000000, 0,    0x58000000, 0,    0x08000000,
@@ -13,10 +13,11 @@ STATIC CONST UINT32 mRanges[] = {
 };
 
 EFI_STATUS
-Srd310LargeBarTree (CONST VOID *Original, VOID **Result)
+Sg2044LargeBarTree (CONST VOID *Original, VOID **Result)
 {
   *Result = NULL;
-  if (FdtStringListSearch (Original, 0, "compatible", "sophgo,srd3-10") < 0) {
+  if (FdtStringListSearch (Original, 0, "compatible", "sophgo,srd3-10") < 0 &&
+      FdtStringListSearch (Original, 0, "compatible", "sophgo,srd3-12") < 0) {
     return EFI_UNSUPPORTED;
   }
   UINTN Size = FdtTotalSize (Original);
