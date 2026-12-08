@@ -75,8 +75,6 @@
   IntrinsicLib|CryptoPkg/Library/IntrinsicLib/IntrinsicLib.inf
   BootManagerLib|RuyiPlatformPkg/Library/BootManagerLib/BootManagerLib.inf
   BootProgressLib|RuyiPlatformPkg/Library/BootProgressLib/BootProgressLib.inf
-  BootLogoLib|MdeModulePkg/Library/BootLogoLib/BootLogoLib.inf
-  BmpSupportLib|MdeModulePkg/Library/BaseBmpSupportLib/BaseBmpSupportLib.inf
   NetworkBootConfigLib|RuyiPlatformPkg/Library/PlatformNetworkBootConfigLib/PlatformNetworkBootConfigLib.inf
   FileHandleLib|MdePkg/Library/UefiFileHandleLib/UefiFileHandleLib.inf
   SynchronizationLib|MdePkg/Library/BaseSynchronizationLib/BaseSynchronizationLib.inf
@@ -94,7 +92,6 @@
 !if $(D560) == TRUE
   gRuyiPlatformTokenSpaceGuid.PcdRepairInvalidPlatformDefaults|TRUE
 !endif
-  gEfiMdeModulePkgTokenSpaceGuid.PcdFrontPageLogoEnable|TRUE
   gEfiMdePkgTokenSpaceGuid.PcdMaximumLinkedListLength|0
   # EIC7700 P550 cores have Sv48, without Svpbmt or Zicbom.
   gEfiMdePkgTokenSpaceGuid.PcdRiscVFeatureOverride|0
@@ -169,8 +166,6 @@
   RuyiPlatformPkg/Drivers/SystemInfoDxe/SystemInfoDxe.inf
   SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
   MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
-  RuyiPlatformPkg/Drivers/LogoDxe/LogoDxe.inf
-  MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
 
 !include RuyiPlatformPkg/Network.dsc.inc
 
