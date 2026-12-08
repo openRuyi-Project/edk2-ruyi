@@ -39,11 +39,7 @@ INF  SecurityPkg/Tcg/Tcg2Config/Tcg2ConfigDxe.inf
 INF  SecurityPkg/VariableAuthenticated/SecureBootConfigDxe/SecureBootConfigDxe.inf
 !endif
 
-!if $(PLATFORM_NAME) == SG2042
 INF RuleOverride = SETUP MdeModulePkg/Application/UiApp/UiApp.inf
-!else
-INF  MdeModulePkg/Application/UiApp/UiApp.inf
-!endif
 !if $(PLATFORM_NAME) == SG2042
 INF  RuyiPlatformPkg/Drivers/LogoDxe/LogoDxe.inf
 INF  MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf

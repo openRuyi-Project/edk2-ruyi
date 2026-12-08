@@ -102,3 +102,5 @@ INF MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
     UI STRING = "$(MODULE_NAME)"
     PE32 PE32 $(INF_OUTPUT)/$(MODULE_NAME).efi
   }
+
+!include RuyiPlatformPkg/Setup.fdf.inc
