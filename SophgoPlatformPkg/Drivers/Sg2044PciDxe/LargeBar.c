@@ -5,13 +5,12 @@
 #include <Library/FdtLib.h>
 #include <Library/MemoryAllocationLib.h>
 
-// Property values from Linux sg2044-sophgo-srd3-10-lb.dts, in DT cell order.
+// C2C0 apertures assigned to segment 0 in Large BAR mode.
 STATIC CONST UINT32 mRanges[] = {
   0x01000000, 0, 0,          0,    0x50000000, 0,    0x00100000,
   0x02000000, 0, 0x58000000, 0,    0x58000000, 0,    0x08000000,
   0x43000000, 0x40, 0,       0x40, 0,          0x20, 0
 };
-STATIC CONST CHAR8 mCompatible[] = "sophgo,srd3-10-lb\0sophgo,srd3-10\0sophgo,sg2044";
 
 EFI_STATUS
 Srd310LargeBarTree (CONST VOID *Original, VOID **Result)
@@ -38,9 +37,7 @@ Srd310LargeBarTree (CONST VOID *Original, VOID **Result)
   Node = FdtPathOffset (Tree, "/soc/pcie@6c00000000");
   if (Node < 0) { goto Error; }
   Status = EFI_OUT_OF_RESOURCES;
-  if (FdtSetPropString (Tree, Node, "status", "disabled") ||
-      FdtSetPropString (Tree, 0, "model", "Sophgo SG2044 SRD3-10-LB") ||
-      FdtSetProp (Tree, 0, "compatible", mCompatible, sizeof (mCompatible))) {
+  if (FdtSetPropString (Tree, Node, "status", "disabled")) {
     goto Error;
   }
   *Result = Tree;
