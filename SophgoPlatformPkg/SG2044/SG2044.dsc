@@ -13,6 +13,7 @@
   DEFINE SECURE_BOOT_ENABLE = FALSE
   DEFINE DEBUG_ON_SERIAL_PORT = TRUE
   DEFINE HTTP_BOOT_ENABLE = FALSE
+  DEFINE PLATFORM_NETWORK_RNG = SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
 
 !include RuyiPlatformPkg/NetworkDefines.dsc.inc
 !include Silicon/RISC-V/RiscV.dsc.inc
@@ -70,7 +71,6 @@
 
 [PcdsFixedAtBuild]
   gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosEntryPointProvideMethod|0x2
-  gEfiMdePkgTokenSpaceGuid.PcdEnforceSecureRngAlgorithms|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableSize|0x10000
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingSize|0x10000
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareSize|0x10000
@@ -92,10 +92,6 @@
 
 [PcdsDynamicDefault]
   gSg2042PlatformTokenSpaceGuid.PcdSg2042FlashUid|{0}|VOID*|16
-  gEfiNetworkPkgTokenSpaceGuid.PcdIPv4PXESupport|0
-  gEfiNetworkPkgTokenSpaceGuid.PcdIPv6PXESupport|0
-  gEfiNetworkPkgTokenSpaceGuid.PcdIPv4HttpSupport|FALSE
-  gEfiNetworkPkgTokenSpaceGuid.PcdIPv6HttpSupport|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageVariableBase64|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingBase64|0
@@ -125,7 +121,6 @@
   RuyiPlatformPkg/Drivers/SystemInfoDxe/SystemInfoDxe.inf
   SecurityPkg/Hash2DxeCrypto/Hash2DxeCrypto.inf
   SophgoPlatformPkg/Drivers/Sg2042SmbiosDxe/Sg2044SmbiosDxe.inf
-  SophgoPlatformPkg/Drivers/Sg2044RngDxe/Sg2044RngDxe.inf
   RuyiPlatformPkg/Drivers/EqosSnpDxe/EqosSnpDxe.inf
   RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf
   RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf {
@@ -162,4 +157,4 @@
   MdeModulePkg/Bus/Sd/EmmcDxe/EmmcDxe.inf
   MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenuApp.inf
 
-!include NetworkPkg/Network.dsc.inc
+!include RuyiPlatformPkg/Network.dsc.inc
