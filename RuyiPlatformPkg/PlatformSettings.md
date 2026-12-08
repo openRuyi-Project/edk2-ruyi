@@ -27,11 +27,12 @@ variable. D560 stores it on die 0 (SPI0). SG2042 uses SPI1 and SG2044
 uses SPI0. Firmware Update preserves the variable store. When SG2042 or
 SG2044 uses RAM-backed variables, defaults last for the current boot.
 
-On the SRD3-10, SG2044 Settings stores `LargeBar` and `Rva23U64Mode`
-as separate boot-service variables. Setup offers this menu when SPI0
-provides a writable variable store. Save and restart to apply either
-setting. At `ExitBootServices()`, UEFI write-protects the SPI0 variable
-store on the SRD3-10.
+On SRD3-10 and SRD3-12, Platform Settings offers Large BAR and RVA23U64
+emulation when SPI0 provides a writable variable store. These options use
+the separate boot-service variables `LargeBar` and `Rva23U64Mode`. Save
+and restart to apply either setting. UEFI reserves SPI0 in the DTB and
+adds an always-on consumer of the shared SPIFMC clock. Runtime variable
+writes access SPI0 directly through UEFI. SPI1 remains available to the OS.
 
 `PlatformSettingsStorageLib` provides slot reads, partial writes and slot
 preparation for platforms that store settings in records. These platforms
