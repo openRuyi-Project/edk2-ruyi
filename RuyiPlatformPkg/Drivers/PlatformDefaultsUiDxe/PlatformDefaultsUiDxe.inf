@@ -7,9 +7,11 @@
   ENTRY_POINT = PlatformDefaultsUiEntry
 [Sources]
   Ui.c
-  Forms.h
   SettingsForms.vfr
   Strings.uni
+  # BaseTools scans listed source files for HII string references.
+  ../../Include/Form/PlatformSettingsFormset.h
+  ../../Include/Form/PlatformSettingsQuestions.h
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
@@ -23,6 +25,7 @@
   MemoryConfigLib
   PcdLib
   PrintLib
+  PlatformSettingsFormLib
   UefiBootServicesTableLib
 [Protocols]
   gEfiDevicePathProtocolGuid

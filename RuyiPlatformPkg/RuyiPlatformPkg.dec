@@ -7,6 +7,7 @@
 [Includes]
   Include
 [LibraryClasses]
+  PlatformSettingsFormLib|Include/Library/PlatformSettingsFormLib.h
   RuyiSmbiosLib|Include/Library/RuyiSmbiosLib.h
   CpuMmioAddressLib|Include/Library/CpuMmioAddressLib.h
   Rtl812xPacketsLib|Include/Library/Rtl812xPacketsLib.h

@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+#string STR_RVA23      #language en-US "RVA23U64 emulation"
+#string STR_RVA23_HELP #language en-US "Supm is not supported."
+#string STR_EMULATE  #language en-US "Instructions only"
+#string STR_REPORT   #language en-US "Instructions and Linux device tree"

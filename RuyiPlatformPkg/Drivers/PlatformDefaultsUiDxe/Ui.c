@@ -13,11 +13,15 @@
 #include <Library/MemoryConfigLib.h>
 #include <Library/PrintLib.h>
 #include <Library/UefiBootServicesTableLib.h>
-#include "Forms.h"
+#include <Form/PlatformSettings.h>
+#include <Library/PlatformSettingsFormLib.h>
 #include "PlatformDefaultsUiDxeStrDefs.h"
 
 extern UINT8                            SettingsFormsBin[];
 extern UINT8                            PlatformDefaultsUiDxeStrings[];
+STATIC CONST PLATFORM_SETTINGS_FORM mStandardForm = {
+  SettingsFormsBin, PlatformDefaultsUiDxeStrings, STRING_TOKEN (STR_CPU_MODE)
+};
 STATIC RUYI_PLATFORM_SETTINGS_PROTOCOL      *mSettings;
 STATIC EFI_GUID                         mFormGuid = PLATFORM_FORMSET_GUID;
 STATIC EFI_HANDLE                       mHandle;
@@ -274,7 +278,7 @@ Callback (
 STATIC EFI_HII_CONFIG_ACCESS_PROTOCOL  mAccess = { ExtractConfig, RouteConfig, Callback };
 
 STATIC EFI_STATUS
-AddCpuSettings (VOID)
+AddCpuSettings (EFI_STRING_ID CpuModePrompt)
 {
   CPU_CONFIG Cpu;
   EFI_STATUS Status = CpuConfigGet (&Cpu);
@@ -320,7 +324,7 @@ AddCpuSettings (VOID)
   }
   if (!HasDefault) { Status = EFI_COMPROMISED_DATA; goto Done; }
   if (HiiCreateOneOfOpCode (Start, CPU_QUESTION_ID, 1,
-                           OFFSET_OF (PLATFORM_CONFIGURATION, CpuMode), STRING_TOKEN (STR_CPU_MODE),
+                           OFFSET_OF (PLATFORM_CONFIGURATION, CpuMode), CpuModePrompt,
                            Help, EFI_IFR_FLAG_RESET_REQUIRED | EFI_IFR_FLAG_CALLBACK,
                            EFI_IFR_NUMERIC_SIZE_1, Options, NULL) == NULL) { goto Done; }
   Status = HiiUpdateForm (mHiiHandle, &mFormGuid, 1, Start, End);
@@ -332,12 +336,10 @@ Done:
 }
 
 EFI_STATUS EFIAPI
-PlatformDefaultsUiEntry (
-  EFI_HANDLE        ImageHandle,
-  EFI_SYSTEM_TABLE  *SystemTable
-  )
+PlatformDefaultsUiEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 {
-  EFI_STATUS  Status;
+  EFI_STATUS Status;
+  CONST PLATFORM_SETTINGS_FORM *Form;
 
   Status = gBS->LocateProtocol (&gRuyiPlatformSettingsProtocolGuid, NULL, (VOID **)&mSettings);
   if (EFI_ERROR (Status)) {
@@ -361,8 +363,12 @@ PlatformDefaultsUiEntry (
     return Status;
   }
 
-  mHiiHandle = HiiAddPackages (&mFormGuid, mHandle, PlatformDefaultsUiDxeStrings, SettingsFormsBin, NULL);
-  Status = mHiiHandle ? AddCpuSettings () : EFI_OUT_OF_RESOURCES;
+  Form = PlatformSettingsGetForm ();
+  if (Form == NULL) {
+    Form = &mStandardForm;
+  }
+  mHiiHandle = HiiAddPackages (&mFormGuid, mHandle, Form->Strings, Form->Forms, NULL);
+  Status = mHiiHandle ? AddCpuSettings (Form->CpuModePrompt) : EFI_OUT_OF_RESOURCES;
   if (EFI_ERROR (Status)) {
     if (mHiiHandle) { HiiRemovePackages (mHiiHandle); mHiiHandle = NULL; }
     gBS->UninstallMultipleProtocolInterfaces (

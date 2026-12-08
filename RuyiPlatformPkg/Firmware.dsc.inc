@@ -12,4 +12,5 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"$(FIRMWARE_VER)"
 
 [LibraryClasses]
+  PlatformSettingsFormLib|RuyiPlatformPkg/Library/PlatformSettingsFormLibNull/PlatformSettingsFormLibNull.inf
   RuyiSmbiosLib|RuyiPlatformPkg/Library/RuyiSmbiosLib/RuyiSmbiosLib.inf

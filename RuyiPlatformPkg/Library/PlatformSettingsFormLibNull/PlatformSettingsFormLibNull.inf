@@ -1,0 +1,12 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = PlatformSettingsFormLibNull
+  FILE_GUID = fe21552a-edfb-4bae-8a0c-e2e806eac986
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = PlatformSettingsFormLib
+[Sources]
+  Form.c
+[Packages]
+  MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
