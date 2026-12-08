@@ -7,6 +7,8 @@
 #include <Library/MemoryAllocationLib.h>
 #include <Library/TimerLib.h>
 
+#define TOP_MISC_CONTROL   0x08
+#define RGMII0_DISABLE_RX_DELAY  BIT16
 #define FPLL0_CTRL        0xf4
 #define HSPERI_DIV        0x11c
 #define TX_DIV            0xfc
@@ -120,6 +122,9 @@ EqosParse (CONST VOID *Fdt, INT32 Node, EQOS_PORT **Result)
   P->DelayFlags = BIT0 | BIT1;
   // SRD3-10 AXI uses aligned bursts of 4, 8 and 16 beats.
   P->DmaBusMode = BIT11 | BIT12 | BIT1 | BIT2 | BIT3 | (2U << 16) | (1U << 24);
+  // The PHY supplies the rgmii-id delays. Keep the MAC RX bypass set for the OS
+  // even if SNP initialization stops before the network device is started.
+  MmioOr32 (Top + TOP_MISC_CONTROL, RGMII0_DISABLE_RX_DELAY);
   *Result = P;
   return EFI_SUCCESS;
 }
