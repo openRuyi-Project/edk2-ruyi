@@ -55,6 +55,7 @@ INF SophgoPlatformPkg/Drivers/Sg2044PciDxe/Sg2044PciDxe.inf
 INF RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf
 INF MdeModulePkg/Bus/Pci/PciHostBridgeDxe/PciHostBridgeDxe.inf
 INF MdeModulePkg/Bus/Pci/PciBusDxe/PciBusDxe.inf
+INF RuyiPlatformPkg/Drivers/AspeedGopDxe/AspeedGopDxe.inf
 INF MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressDxe.inf
 INF MdeModulePkg/Bus/Pci/SataControllerDxe/SataControllerDxe.inf
 INF MdeModulePkg/Bus/Ata/AtaAtapiPassThru/AtaAtapiPassThru.inf
