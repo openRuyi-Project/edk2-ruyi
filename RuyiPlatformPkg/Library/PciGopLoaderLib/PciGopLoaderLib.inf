@@ -27,5 +27,6 @@
   gEfiDriverBindingProtocolGuid
   gEfiLoadedImageProtocolGuid
   gEfiPciIoProtocolGuid
+  gRuyiDispatchDeferredPciGopProtocolGuid ## SOMETIMES_CONSUMES
 [Pcd]
   gMauPkgTokenSpaceGuid.PcdMauEmulationEnabled

@@ -3,9 +3,13 @@
 #ifndef PCI_GOP_POLICY_LIB_H_
 #define PCI_GOP_POLICY_LIB_H_
 #include <Uefi.h>
+
+// Called by the boot manager after it has enabled its PCI GOP policy and emulator.
+typedef VOID (EFIAPI *RUYI_DISPATCH_DEFERRED_PCI_GOP)(VOID);
 #include <IndustryStandard/Pci.h>
 
 extern EFI_GUID  gPciGopPolicyReadyGuid;
+extern EFI_GUID  gRuyiDispatchDeferredPciGopProtocolGuid;
 
 typedef enum {
   PciGopX64 = 0,

@@ -73,6 +73,11 @@ PciGopConnectEmulator (
   }
 
   FreePool (Handles);
+  RUYI_DISPATCH_DEFERRED_PCI_GOP  Dispatch;
+  if (!EFI_ERROR (gBS->LocateProtocol (&gRuyiDispatchDeferredPciGopProtocolGuid, NULL, (VOID **)&Dispatch))) {
+    Dispatch ();
+  }
+
 }
 
 typedef struct GOP_BINDING {
