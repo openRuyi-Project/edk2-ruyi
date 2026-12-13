@@ -529,11 +529,29 @@ NvFvbInitializeLayout (
                  sizeof (Initial.Variables);
 
   Status = Write (&F->Protocol, 0, 0, &Bytes, (UINT8 *)&Initial);
-  if (!EFI_ERROR (Status) && !ValidHeader (Mirror, Layout, TotalSize)) {
-    Status = EFI_DEVICE_ERROR;
+  if (EFI_ERROR (Status)) {
+    return Status;
   }
 
-  return Status;
+  if (!ValidHeader (Mirror, Layout, TotalSize)) {
+    return EFI_DEVICE_ERROR;
+  }
+
+  if (Layout->VendorHeader) {
+    return EFI_SUCCESS;
+  }
+
+  // Match FaultTolerantWriteDxe's CRC over the header with erased CRC and state bits.
+  EFI_FAULT_TOLERANT_WORKING_BLOCK_HEADER  Work;
+
+  SetMem (&Work, sizeof (Work), 0xff);
+  CopyGuid (&Work.Signature, &gEdkiiWorkingBlockSignatureGuid);
+  Work.WriteQueueSize    = Layout->WorkingSize - sizeof (Work);
+  Work.Crc               = CalculateCrc32 (&Work, sizeof (Work));
+  Work.WorkingBlockValid = FTW_VALID_STATE;
+
+  Bytes = sizeof (Work);
+  return Write (&F->Protocol, Layout->VariableSize / NV_BLOCK_SIZE, 0, &Bytes, (UINT8 *)&Work);
 }
 
 EFI_STATUS
