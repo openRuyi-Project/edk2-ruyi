@@ -19,7 +19,7 @@
 #include <Protocol/PlatformPciController.h>
 #include <Protocol/PciHostBridgeResourceAllocation.h>
 #include <Protocol/PciIo.h>
-#include <IndustryStandard/Pci22.h>
+#include <IndustryStandard/PciExpress21.h>
 #include <Library/UefiBootServicesTableLib.h>
 
 #define RP_NO_BAR  2
@@ -71,6 +71,14 @@ PcieHostInitRootPort (
     MmioWrite32 ((UINTN)(CfgBase + PCIE_RP_BASE + PCI_VENDOR_ID_OFFSET), Value);
   }
   MmioWrite32 ((UINTN)(CfgBase + PCIE_RP_BASE + PCI_REVISION_ID_OFFSET), PCI_CLASS_BRIDGE_PCI << 16);
+
+  //
+  // GPU memory training can exceed the longest SG2042 completion timeout.
+  //
+  MmioOr32 (
+    (UINTN)(CfgBase + PCIE_RP_BASE + PCIE_RP_CAP_OFFSET + EFI_PCIE_CAPABILITY_DEVICE_CONTROL_2_OFFSET),
+    PCIE_DEVCTL2_COMPLETION_TIMEOUT_DISABLE
+    );
 }
 
 STATIC

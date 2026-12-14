@@ -67,7 +67,9 @@
 //
 // Root Port Registers (PCI configuration space for the root port function)
 //
-#define PCIE_RP_BASE 0x00200000
+#define PCIE_RP_BASE                            0x00200000
+#define PCIE_RP_CAP_OFFSET                      0xC0
+#define PCIE_DEVCTL2_COMPLETION_TIMEOUT_DISABLE  BIT4
 //
 // Address Translation Registers
 //
