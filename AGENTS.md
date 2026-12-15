@@ -22,6 +22,11 @@ the board device tree when compiling it. Pass the updated DTB through
 later fixups and on to the OS. ACPI-based OS handoff is outside the
 scope of this rule.
 
+# SG2042 OpenSBI load address
+
+On single-socket and dual-socket SG2042 systems, load OpenSBI only at
+physical address `0x0`. This applies to all builds, including test images.
+
 # RISC-V UEFI address mapping
 
 When Boot Services enable paging, identity-map every range published by
