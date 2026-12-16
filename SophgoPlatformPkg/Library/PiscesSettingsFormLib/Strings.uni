@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+#include <Form/PlatformSettings.uni>
+#string STR_MODE    #language en-US "Dual-socket memory layout"
+#string STR_COMPACT #language en-US "Compact (64 GiB per socket)"
+#string STR_HIGH    #language en-US "High memory (socket 1 at 512 GiB)"
+#string STR_PISCES_MEMORY_HELP    #language en-US "High memory requires RV64 HIGHMEM and EFI support for memory above 128 GiB. Otherwise use Compact. Save and power-cycle both sockets."

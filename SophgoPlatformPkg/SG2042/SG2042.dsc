@@ -18,6 +18,9 @@
 !include RuyiPlatformPkg/NetworkDefines.dsc.inc
 !include Silicon/RISC-V/RiscV.dsc.inc
 
+[LibraryClasses.common.SEC]
+  NULL|SophgoPlatformPkg/Library/PiscesSecMemoryLib/PiscesSecMemoryLib.inf
+
 [PcdsFeatureFlag]
   gEmbeddedTokenSpaceGuid.PcdRtcLibStoresTimeSettings|TRUE
   # UEFI option ROMs can use the root bridge's 64-bit MMIO aperture.
@@ -113,7 +116,10 @@
 
 [Components]
   RuyiPlatformPkg/Drivers/PlatformSettingsDxe/VariableSettingsDxe.inf
-  RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf
+  RuyiPlatformPkg/Drivers/PlatformDefaultsUiDxe/PlatformDefaultsUiDxe.inf {
+    <LibraryClasses>
+      PlatformSettingsFormLib|SophgoPlatformPkg/Library/PiscesSettingsFormLib/PiscesSettingsFormLib.inf
+  }
   SophgoPlatformPkg/Drivers/Sg2042PciDxe/Sg2042PciDxe.inf
   RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf
   MdeModulePkg/Bus/Pci/PciHostBridgeDxe/PciHostBridgeDxe.inf

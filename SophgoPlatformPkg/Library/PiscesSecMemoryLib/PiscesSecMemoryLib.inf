@@ -1,0 +1,18 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = PiscesSecMemoryLib
+  FILE_GUID = 1a3926a1-16db-4aad-9764-e489a3e1ae51
+  MODULE_TYPE = SEC
+  LIBRARY_CLASS = NULL|SEC
+  CONSTRUCTOR = PiscesLimitDxeMemory
+[Sources]
+  Memory.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+[LibraryClasses]
+  FdtLib
+  HobLib
+[Guids]
+  gFdtHobGuid

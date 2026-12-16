@@ -1,0 +1,33 @@
+## SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = PiscesSettingsFormLib
+  FILE_GUID = e26bb31c-70a2-49a8-9320-b8cd1fab1bd3
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = PlatformSettingsFormLib|DXE_DRIVER
+[Sources]
+  Settings.c
+  MemoryForm.vfr
+  Settings.h
+  Strings.uni
+  # BaseTools scans listed source files for HII string references.
+  ../../../RuyiPlatformPkg/Include/Form/PlatformSettingsFormset.h
+  ../../../RuyiPlatformPkg/Include/Form/PlatformSettingsQuestions.h
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
+  SophgoPlatformPkg/SophgoPlatformPkg.dec
+[LibraryClasses]
+  FdtBoardInfoLib
+  FdtLib
+  PcdLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+[Protocols]
+  gEfiVariableWriteArchProtocolGuid
+[Guids]
+  gSg2042PiscesSettingsGuid
+  gEfiIfrFrontPageGuid
+[Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvModeEnable

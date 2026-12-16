@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+#include <Uefi/UefiMultiPhase.h>
+#include "Settings.h"
+#include <Form/PlatformSettingsFormset.h>
+  efivarstore PISCES_DDR_MODE,
+    attribute = EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS,
+    name = PiscesHighMemory,
+    guid = SG2042_PISCES_SETTINGS_GUID;
+#include <Form/PlatformSettingsQuestions.h>
+    oneof varid = PiscesHighMemory.Mode,
+      prompt = STRING_TOKEN(STR_MODE), help = STRING_TOKEN(STR_PISCES_MEMORY_HELP),
+      flags = RESET_REQUIRED,
+      option text = STRING_TOKEN(STR_COMPACT), value = 0, flags = DEFAULT | MANUFACTURING;
+      option text = STRING_TOKEN(STR_HIGH), value = 1, flags = 0;
+    endoneof;
+  endform;
+endformset;
