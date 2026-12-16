@@ -9,7 +9,7 @@ Use ruyifirmware to build firmware images for these boards.
 | `SiFivePlatformPkg` | SiFive HiFive Unmatched A00 | [Unmatched](SiFivePlatformPkg/README.md) |
 | `EswinPlatformPkg` | SiFive HiFive Premier P550, Milk-V Megrez and PINE64 STARPro64 | [P550](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/p550/README.md), [Megrez](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/megrez/README.md), [StarPro64](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/starpro64/README.md) |
 | `EswinPlatformPkg` | ESWIN D560 | [D560](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/d560/README.md) |
-| `SophgoPlatformPkg` | Milk-V Pioneer, SOPHGO EVB v1 and v2 | [SG2042](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/sg2042/README.md) |
+| `SophgoPlatformPkg` | Milk-V Pioneer, SOPHGO EVB v1 and v2, SOPHGO Pisces SRA1-20 | [SG2042](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/sg2042/README.md) |
 | `SophgoPlatformPkg` | SOPHGO SG2044 SRD3-10 and SRD3-12 | [SG2044](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/sg2044/README.md) |
 
 The shared DSC sets the firmware vendor and version for UEFI Setup and
@@ -31,7 +31,7 @@ The shared settings protocol stores defaults through a platform backend.
 UEFI variables can optionally override them. See [Platform settings](RuyiPlatformPkg/PlatformSettings.md).
 Firmware Update preserves the following settings.
 
-| Update through Firmware Update | K3 | Unmatched | P550 | Megrez and StarPro64 | D560 | SG2042 | SG2044 |
+| Update through Firmware Update | K3 | Unmatched | P550 | Megrez and StarPro64 | D560 | SG2042 Pioneer and EVBs | SG2044 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Nonvolatile UEFI variables | Preserved | Preserved | Preserved | Preserved | Preserved on SPI0 | Preserved on SPI1 | Preserved on SPI0 |
 | Platform defaults | Preserved | Preserved | Preserved | Preserved | Preserved on SPI0 | Preserved on SPI1 | Preserved on SPI0 |
@@ -40,12 +40,25 @@ Firmware Update preserves the following settings.
 
 On D560, Firmware Update installs both die images from one file and
 preserves D2D calibration on both dies. Die 0 holds the UEFI variables.
-On SG2042 and SG2044, Firmware Update preserves the `ruyi-vars` partition.
-On SG2044, this includes the saved Large BAR and instruction compatibility
-settings. With RAM-backed variables, changes last only until reset.
+
+On Pioneer, SG2042 EVBs and SG2044, Firmware Update preserves the
+`ruyi-vars` partition. On SG2044 it also preserves the Large BAR and
+instruction compatibility settings. RAM-backed settings last until reset.
 
 Raw programming bypasses the updater's preservation policy. The Unmatched
 8 MiB image excludes UEFI variable storage. A full-chip erase removes it.
+
+### SOPHGO Pisces
+
+Use OpenBMC to install the same image on SPI1 and SPI3. Installation
+resets UEFI variables and selects the default **Compact** layout.
+
+Open **Platform Settings** and select **Dual-socket memory layout**.
+Keep **Compact** (64 GiB per socket) with openRuyi Linux `ruyi/v7.3.9-3`.
+**High memory** maps socket 1 at 512 GiB. It requires RV64 HIGHMEM and
+EFI support for memory above the Sv39 direct map. Save the setting and
+power-cycle both sockets together. The firmware updates the memory
+nodes in the same board DTB.
 
 ## Graphics drivers
 
