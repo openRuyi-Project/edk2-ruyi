@@ -25,6 +25,7 @@ STATIC EFI_GUID        mFormGuid = FIRMWARE_UPDATE_FORMSET_GUID;
 STATIC EFI_HANDLE      mHandle;
 STATIC EFI_HII_HANDLE  mHiiHandle;
 STATIC BOOLEAN         mFileSelected;
+STATIC PLATFORM_FIRMWARE_UPDATE_INFO  mUpdateInfo;
 STATIC struct {
   VENDOR_DEVICE_PATH          Vendor;
   EFI_DEVICE_PATH_PROTOCOL    End;
@@ -202,7 +203,6 @@ SelectAndUpdate (
   EFI_DEVICE_PATH_PROTOCOL       *Path = NULL, *Cursor;
   EFI_FILE_PROTOCOL              *File = NULL;
   EFI_FILE_INFO                  *Info = NULL;
-  PLATFORM_FIRMWARE_UPDATE_INFO  UpdateInfo;
   CONST CHAR16                   *Hint  = L"If writing had started, retry before restarting.";
   UINT8                          *Image = NULL;
   UINTN                          Size;
@@ -210,8 +210,6 @@ SelectAndUpdate (
   EFI_INPUT_KEY                  Key;
   CHAR16                         Message[128], Name[96];
   BOOLEAN                        Restart = FALSE;
-
-  PlatformFirmwareUpdateGetInfo (&UpdateInfo);
 
   // Connect media inserted after Setup opened before listing filesystems.
   EfiBootManagerConnectAll ();
@@ -238,13 +236,13 @@ SelectAndUpdate (
     goto Done;
   }
 
-  if ((Info->Attribute & EFI_FILE_DIRECTORY) || (Info->FileSize != UpdateInfo.ImageSize)) {
+  if ((Info->Attribute & EFI_FILE_DIRECTORY) || (Info->FileSize != mUpdateInfo.ImageSize)) {
     Status = EFI_BAD_BUFFER_SIZE;
     goto Done;
   }
 
   UnicodeSPrint (Name, sizeof (Name), L"File: %s", Info->FileName);
-  Size  = UpdateInfo.ImageSize;
+  Size  = mUpdateInfo.ImageSize;
   Image = AllocatePool (Size);
   if (!Image) {
     Status = EFI_OUT_OF_RESOURCES;
@@ -275,7 +273,7 @@ SelectAndUpdate (
       &Key,
       L"Firmware Update",
       Name,
-      UpdateInfo.PreservationNotice,
+      mUpdateInfo.PreservationNotice,
       L"Do not turn off power during the update.",
       L"Press Y to update, Esc to cancel.",
       NULL
@@ -302,7 +300,7 @@ SelectAndUpdate (
       EFI_LIGHTGRAY | EFI_BACKGROUND_BLUE,
       &Key,
       L"Firmware written and verified.",
-      UpdateInfo.PreservationNotice,
+      mUpdateInfo.PreservationNotice,
       L"Press Enter to restart, or Esc to return to Setup.",
       NULL
       );
@@ -415,14 +413,21 @@ FirmwareUpdateUiConstructor (
   EFI_SYSTEM_TABLE  *SystemTable
   )
 {
-  EFI_STATUS  Status = gBS->InstallMultipleProtocolInterfaces (
-                              &mHandle,
-                              &gEfiDevicePathProtocolGuid,
-                              &mPath,
-                              &gEfiHiiConfigAccessProtocolGuid,
-                              &mAccess,
-                              NULL
-                              );
+  EFI_STATUS  Status;
+
+  PlatformFirmwareUpdateGetInfo (&mUpdateInfo);
+  if (mUpdateInfo.ImageSize == 0) {
+    return EFI_SUCCESS;
+  }
+
+  Status = gBS->InstallMultipleProtocolInterfaces (
+                  &mHandle,
+                  &gEfiDevicePathProtocolGuid,
+                  &mPath,
+                  &gEfiHiiConfigAccessProtocolGuid,
+                  &mAccess,
+                  NULL
+                  );
 
   if (EFI_ERROR (Status)) {
     return Status;

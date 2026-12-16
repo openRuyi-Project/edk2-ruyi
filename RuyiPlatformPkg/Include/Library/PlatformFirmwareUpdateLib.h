@@ -3,6 +3,7 @@
 #include <Library/FirmwareUpdateLib.h>
 
 typedef struct {
+  // Zero when Setup cannot update this board.
   UINTN           ImageSize;
   CONST CHAR16    *PreservationNotice;
 } PLATFORM_FIRMWARE_UPDATE_INFO;
