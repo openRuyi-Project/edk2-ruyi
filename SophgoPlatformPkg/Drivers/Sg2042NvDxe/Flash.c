@@ -137,6 +137,37 @@ FindFlashGate (CONST VOID *Fdt, INT32 Node)
   return FdtGetMmio (Fdt, Provider, 0, sizeof (UINT32), &mNor.Gate, NULL);
 }
 
+STATIC INT32
+FindFirmwareSpi (CONST VOID *Fdt, UINTN Address)
+{
+  INT32 Node = -1;
+  UINTN Base;
+
+  while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "sophgo,sg2042-spifmc-nor")) >= 0) {
+    if (FdtNodeEnabled (Fdt, Node) &&
+        !EFI_ERROR (FdtGetMmio (Fdt, Node, 0, EFI_PAGE_SIZE, &Base, NULL)) &&
+        Base == Address) {
+      return Node;
+    }
+  }
+  return -1;
+}
+
+STATIC EFI_STATUS
+ReserveBootFlash (VOID *Fdt, INT32 Node, CONST CHAR8 *Label)
+{
+  EFI_STATUS Status = Sg2042SpiReserve (Fdt, Node, Label);
+
+  if (EFI_ERROR (Status)) {
+    // The reservation is transactional. Removing the original node needs no extra space.
+    DEBUG ((DEBUG_ERROR, "SG2042: Cannot reserve %a (%r)\n", Label, Status));
+    if (FdtDelNode (Fdt, Node) < 0) {
+      DEBUG ((DEBUG_ERROR, "SG2042: Cannot remove %a from the device tree\n", Label));
+    }
+  }
+  return Status;
+}
+
 EFI_STATUS EFIAPI
 Sg2042NvEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
 {
@@ -145,16 +176,19 @@ Sg2042NvEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   VOID *Hob = GetFirstGuidHob (&gFdtHobGuid);
   if (!Hob || GET_GUID_HOB_DATA_SIZE (Hob) < sizeof (UINT64)) { return EFI_NOT_FOUND; }
   VOID *Fdt = (VOID *)(UINTN)ReadUnaligned64 (GET_GUID_HOB_DATA (Hob));
-  INT32 FirmwareNode = -1;
-  while ((FirmwareNode = FdtNodeOffsetByCompatible (Fdt, FirmwareNode, "sophgo,sg2042-spifmc-nor")) >= 0) {
-    if (FdtNodeEnabled (Fdt, FirmwareNode) &&
-        !EFI_ERROR (FdtGetMmio (Fdt, FirmwareNode, 0, EFI_PAGE_SIZE, &mNor.Base, NULL)) &&
-        mNor.Base == SG2042_FIRMWARE_SPI) { break; }
+  // Reserve the peer boot flash without using it for variable storage.
+  INT32 PeerNode = FindFirmwareSpi (Fdt, SG2042_FIRMWARE_SPI | BIT39);
+  if (PeerNode >= 0) {
+    ReserveBootFlash (Fdt, PeerNode, "firmware-spi3");
   }
+
+  // Adding the clock consumer can change the remaining node offsets.
+  mNor.Base = SG2042_FIRMWARE_SPI;
+  INT32 FirmwareNode = FindFirmwareSpi (Fdt, mNor.Base);
   if (FirmwareNode < 0) { return RamVariables (); }
   // Keep the boot flash reserved on SD boots and with the factory layout.
   if (EFI_ERROR (FindFlashGate (Fdt, FirmwareNode)) ||
-      EFI_ERROR (Sg2042SpiReserve (Fdt, FirmwareNode, "firmware-spi1")) ||
+      EFI_ERROR (ReserveBootFlash (Fdt, FirmwareNode, "firmware-spi1")) ||
       EFI_ERROR (MapFlashPage (mNor.Gate))) {
     return RamVariables ();
   }
