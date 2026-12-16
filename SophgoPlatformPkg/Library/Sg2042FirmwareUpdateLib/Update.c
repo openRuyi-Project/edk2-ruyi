@@ -19,14 +19,17 @@
 #define FIP_OFFSET    0x30000U
 #define FIP_MAGIC     0xaa640001U
 #define ZSBL_OFFSET   SIZE_8MB
+
+// The Setup updater programs one boot flash. Pisces requires both SPI1 and SPI3.
+STATIC CONST struct { CONST CHAR8 *Name; CONST CHAR8 *Compatible; } mUpdateBoards[] = {
+  { "sg2042-evb-v1.dtb", "sophgo,sg2042-evb-v1" },
+  { "sg2042-milkv-pioneer.dtb", "milkv,pioneer" },
+  { "sg2042-evb-v2.dtb", "sophgo,sg2042-evb-v2" }
+};
+
 STATIC EFI_STATUS
 ValidateImage (CONST UINT8 *Image, UINTN Size)
 {
-  STATIC CONST struct { CONST CHAR8 *Name; CONST CHAR8 *Compatible; } Boards[] = {
-    { "sg2042-evb-v1.dtb", "sophgo,sg2042-evb-v1" },
-    { "sg2042-milkv-pioneer.dtb", "milkv,pioneer" },
-    { "sg2042-evb-v2.dtb", "sophgo,sg2042-evb-v2" }
-  };
   if (Image == NULL || Size != SIZE_16MB) { return EFI_BAD_BUFFER_SIZE; }
   CONST UINT8 *Table = Image + SG2042_SCP_TABLE;
   UINT32 FipSize = ReadUnaligned32 ((CONST VOID *)(Table + 40));
@@ -42,24 +45,41 @@ ValidateImage (CONST UINT8 *Image, UINTN Size)
   EFI_STATUS MapStatus = ValidateRomMap (Rom);
   if (EFI_ERROR (MapStatus)) { return MapStatus; }
 
-  for (UINTN I = 0; I < ARRAY_SIZE (Boards); I++) {
+  for (UINTN I = 0; I < ARRAY_SIZE (mUpdateBoards); I++) {
     COREBOOT_IMAGE_LAYOUT Layout = {
-      Boards[I].Compatible, "CONFIG_BOARD_SOPHGO_SG2042=y", NULL, 0x02000000, SIZE_8MB
+      mUpdateBoards[I].Compatible, "CONFIG_BOARD_SOPHGO_SG2042=y", NULL, 0x02000000, SIZE_8MB
     };
-    EFI_STATUS Status = CorebootImageValidateDtb (Rom + CBFS_OFFSET, SIZE_8MB - CBFS_OFFSET, &Layout, Boards[I].Name);
+    EFI_STATUS Status = CorebootImageValidateDtb (Rom + CBFS_OFFSET, SIZE_8MB - CBFS_OFFSET, &Layout, mUpdateBoards[I].Name);
     if (EFI_ERROR (Status)) { return Status; }
   }
   return EFI_SUCCESS;
 }
 
 STATIC EFI_STATUS
+GetUpdateFdt (CONST VOID **Fdt)
+{
+  RUYI_BOARD_INFO Info;
+  EFI_STATUS Status = FdtBoardInfoGet (&Info, Fdt);
+  if (EFI_ERROR (Status)) { return Status; }
+  if (FdtStringListSearch (*Fdt, 0, "compatible", "sophgo,sg2042-pisces") >= 0) {
+    return EFI_UNSUPPORTED;
+  }
+
+  for (UINTN I = 0; I < ARRAY_SIZE (mUpdateBoards); I++) {
+    if (FdtStringListSearch (*Fdt, 0, "compatible", mUpdateBoards[I].Compatible) == 0) {
+      return EFI_SUCCESS;
+    }
+  }
+  return EFI_UNSUPPORTED;
+}
+
+STATIC EFI_STATUS
 GetBootFlash (SG2042_SPI_NOR *Nor)
 {
   CONST VOID *Fdt;
-  RUYI_BOARD_INFO Info;
   UINT8 Id[3];
   INT32 Node = -1;
-  EFI_STATUS Status = FdtBoardInfoGet (&Info, &Fdt);
+  EFI_STATUS Status = GetUpdateFdt (&Fdt);
   if (EFI_ERROR (Status)) { return Status; }
   while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "sophgo,sg2042-spifmc-nor")) >= 0) {
     if (!EFI_ERROR (FdtGetMmio (Fdt, Node, 0, SIZE_4KB, &Nor->Base, NULL)) &&
@@ -80,6 +100,13 @@ GetBootFlash (SG2042_SPI_NOR *Nor)
 VOID
 PlatformFirmwareUpdateGetInfo (PLATFORM_FIRMWARE_UPDATE_INFO *Info)
 {
+  CONST VOID *Fdt;
+
+  if (EFI_ERROR (GetUpdateFdt (&Fdt))) {
+    Info->ImageSize = 0;
+    Info->PreservationNotice = NULL;
+    return;
+  }
   Info->ImageSize = SIZE_16MB;
   Info->PreservationNotice = L"The update writes the SCP firmware, coreboot and partition table on SPI1. It preserves SPI1 variables. Re-enter settings previously stored on SPI0.";
 }
