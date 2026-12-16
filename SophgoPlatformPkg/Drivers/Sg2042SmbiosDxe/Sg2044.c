@@ -34,7 +34,7 @@ UINT64 CpuClock (CONST VOID *Fdt)
   return Denominator ? (UINT64)Fdt32ToCpu (*Hz) * (Pll & 0xfff) / Denominator : 0;
 }
 
-EFI_STATUS MemoryDevice (UINTN Slot, UINT64 Total, UINT64 *MiB, SMBIOS_TABLE_TYPE17 *Memory,
+EFI_STATUS MemoryDevice (BOOLEAN Pisces, UINTN Slot, UINT64 Total, UINT64 *MiB, SMBIOS_TABLE_TYPE17 *Memory,
                          CHAR8 *Locator, UINTN Size)
 {
   *MiB = Total / SIZE_1MB;

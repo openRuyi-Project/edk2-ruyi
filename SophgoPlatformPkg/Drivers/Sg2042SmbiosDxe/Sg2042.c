@@ -15,16 +15,25 @@ UINT64 CpuClock (CONST VOID *Fdt)
   return Sg2042GetClockRate (Fdt, Sg2042CpuClock);
 }
 
-EFI_STATUS MemoryDevice (UINTN Slot, UINT64 Total, UINT64 *MiB, SMBIOS_TABLE_TYPE17 *Memory,
+EFI_STATUS MemoryDevice (BOOLEAN Pisces, UINTN Slot, UINT64 Total, UINT64 *MiB, SMBIOS_TABLE_TYPE17 *Memory,
                          CHAR8 *Locator, UINTN Size)
 {
   EFI_STATUS Status = FdtMapMmio (0x7030010000ULL, EFI_PAGE_SIZE);
   if (EFI_ERROR (Status)) { return Status; }
-  UINT32 Geometry = MmioRead32 (CpuMmioAddress (0x7030010054ULL));
-  UINT32 Code = (Geometry >> (8 * Slot)) & 255;
-  if (Code != 41 && (Code < 4 || Code > 20)) { return EFI_COMPROMISED_DATA; }
-  *MiB = Code == 41 ? 0 : LShiftU64 (1, 20 - Code);
-  AsciiSPrint (Locator, Size, "DDR channel %u", (UINT32)Slot);
+  if (Pisces) {
+    // Installed DIMM capacity can exceed the mapped channel size.
+    UINTN Register = Slot < 4 ? 0x7030010228ULL : 0x7030010224ULL;
+    UINT32 Geometry = MmioRead32 (CpuMmioAddress (Register));
+    UINT32 GiB = (Geometry >> (8 * (Slot % 4))) & 0xff;
+    *MiB = GiB == 0xff ? MAX_UINT64 : (UINT64)GiB * 1024;
+    AsciiSPrint (Locator, Size, "Socket %u DIMM %u", (UINT32)(Slot / 4), (UINT32)(Slot % 4));
+  } else {
+    UINT32 Geometry = MmioRead32 (CpuMmioAddress (0x7030010054ULL));
+    UINT32 Code = (Geometry >> (8 * Slot)) & 255;
+    if (Code != 41 && (Code < 4 || Code > 20)) { return EFI_COMPROMISED_DATA; }
+    *MiB = Code == 41 ? 0 : LShiftU64 (1, 20 - Code);
+    AsciiSPrint (Locator, Size, "DDR channel %u", (UINT32)Slot);
+  }
   Memory->TotalWidth = Memory->DataWidth = 64;
   Memory->FormFactor = MemoryFormFactorDimm;
   Memory->MemoryType = MemoryTypeDdr4;
