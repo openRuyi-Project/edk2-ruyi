@@ -11,9 +11,11 @@
   Driver.c
 [Packages]
   MdePkg/MdePkg.dec
+  RuyiPlatformPkg/RuyiPlatformPkg.dec
   MdeModulePkg/MdeModulePkg.dec
 [LibraryClasses]
   BaseMemoryLib
+  CpuMmioAddressLib
   DebugLib
   DevicePathLib
   FrameBufferBltLib

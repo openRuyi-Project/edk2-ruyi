@@ -6,6 +6,7 @@
 #include <IndustryStandard/Acpi.h>
 #include <IndustryStandard/Pci.h>
 #include <Library/BaseMemoryLib.h>
+#include <Library/CpuMmioAddressLib.h>
 #include <Library/DebugLib.h>
 #include <Library/DevicePathLib.h>
 #include <Library/MemoryAllocationLib.h>
@@ -46,6 +47,7 @@ QueryMode (
   EFI_GRAPHICS_OUTPUT_MODE_INFORMATION  **Info
   )
 {
+  AST_DEVICE                            *Ast = BASE_CR (This, AST_DEVICE, Gop);
   EFI_GRAPHICS_OUTPUT_MODE_INFORMATION  *Mode;
 
   if ((SizeOfInfo == NULL) || (Info == NULL) || (ModeNumber >= This->Mode->MaxMode)) {
@@ -58,7 +60,7 @@ QueryMode (
   }
 
   AstModeSize (ModeNumber, &Mode->HorizontalResolution, &Mode->VerticalResolution);
-  Mode->PixelFormat       = PixelBlueGreenRedReserved8BitPerColor;
+  Mode->PixelFormat       = Ast->Info.PixelFormat;
   Mode->PixelsPerScanLine = Mode->HorizontalResolution;
   *SizeOfInfo             = sizeof (*Mode);
   *Info                   = Mode;
@@ -73,10 +75,11 @@ SetMode (
   UINT32                        ModeNumber
   )
 {
-  AST_DEVICE                     *Ast = BASE_CR (This, AST_DEVICE, Gop);
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Black;
-  EFI_STATUS                     Status;
-  UINTN                          Size;
+  AST_DEVICE                           *Ast = BASE_CR (This, AST_DEVICE, Gop);
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL        Black;
+  EFI_GRAPHICS_OUTPUT_MODE_INFORMATION BltInfo;
+  EFI_STATUS                           Status;
+  UINTN                                Size;
 
   if (ModeNumber >= This->Mode->MaxMode) {
     return EFI_UNSUPPORTED;
@@ -88,14 +91,15 @@ SetMode (
   }
 
   AstModeSize (ModeNumber, &Ast->Info.HorizontalResolution, &Ast->Info.VerticalResolution);
-  Ast->Info.PixelFormat       = PixelBlueGreenRedReserved8BitPerColor;
   Ast->Info.PixelsPerScanLine = Ast->Info.HorizontalResolution;
   Ast->Mode.Mode              = ModeNumber;
-  Ast->Mode.FrameBufferBase   = Ast->FrameBuffer;
-  Ast->Mode.FrameBufferSize   = (UINTN)Ast->Info.HorizontalResolution * Ast->Info.VerticalResolution * 4;
+  Ast->Mode.FrameBufferSize   = (Ast->Info.PixelFormat == PixelBltOnly) ? 0 :
+                                (UINTN)Ast->Info.HorizontalResolution * Ast->Info.VerticalResolution * 4;
+  BltInfo                     = Ast->Info;
+  BltInfo.PixelFormat         = PixelBlueGreenRedReserved8BitPerColor;
 
   Size   = Ast->BltSize;
-  Status = FrameBufferBltConfigure ((VOID *)(UINTN)Ast->FrameBuffer, &Ast->Info, Ast->Blt, &Size);
+  Status = FrameBufferBltConfigure ((VOID *)(UINTN)Ast->FrameBuffer, &BltInfo, Ast->Blt, &Size);
   if (Status == RETURN_BUFFER_TOO_SMALL) {
     if (Ast->Blt != NULL) {
       FreePool (Ast->Blt);
@@ -108,7 +112,7 @@ SetMode (
     }
 
     Ast->BltSize = Size;
-    Status       = FrameBufferBltConfigure ((VOID *)(UINTN)Ast->FrameBuffer, &Ast->Info, Ast->Blt, &Size);
+    Status       = FrameBufferBltConfigure ((VOID *)(UINTN)Ast->FrameBuffer, &BltInfo, Ast->Blt, &Size);
   }
 
   if (EFI_ERROR (Status)) {
@@ -207,11 +211,19 @@ GetFrameBuffer (
   }
 
   if ((Bar->Desc != ACPI_ADDRESS_SPACE_DESCRIPTOR) || (Bar->ResType != ACPI_ADDRESS_SPACE_TYPE_MEM) ||
-      (Bar->AddrLen < Ast->VramSize) || (Bar->AddrTranslationOffset == MAX_UINT64))
+      (Bar->AddrLen < Ast->VramSize) || (Bar->AddrRangeMin > MAX_UINTN - (Ast->VramSize - 1)))
   {
     Status = EFI_UNSUPPORTED;
   } else {
-    Ast->FrameBuffer = Bar->AddrRangeMin - Bar->AddrTranslationOffset;
+    // GetBarAttributes returns the host physical address. Keep a private
+    // CPU alias for BLT when the physical address cannot be dereferenced.
+    Ast->FrameBuffer = CpuMmioAddress ((UINTN)Bar->AddrRangeMin);
+    if (Ast->FrameBuffer == Bar->AddrRangeMin) {
+      Ast->Info.PixelFormat     = PixelBlueGreenRedReserved8BitPerColor;
+      Ast->Mode.FrameBufferBase = Bar->AddrRangeMin;
+    } else {
+      Ast->Info.PixelFormat = PixelBltOnly;
+    }
   }
 
   FreePool (Bar);
