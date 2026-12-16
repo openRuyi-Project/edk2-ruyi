@@ -9,10 +9,11 @@ CpuMmioAddress (
   IN UINTN  Address
   )
 {
-  // Socket 0 places the four PCIe apertures and the peripheral registers
-  // above the lower Sv39 canonical range. The PTE retains the physical PPN.
+  // Use canonical Sv39 aliases for CPU access to both PCIe windows.
   if ((((Address >= 0x4000000000ULL) && (Address < 0x5000000000ULL)) ||
-       ((Address >= 0x7000000000ULL) && (Address < 0x7100000000ULL))) &&
+       ((Address >= 0x7000000000ULL) && (Address < 0x7100000000ULL)) ||
+       ((Address >= 0xc000000000ULL) && (Address < 0xc400000000ULL)) ||
+       ((Address >= 0xf060000000ULL) && (Address < 0xf060800000ULL))) &&
       ((RiscVGetSupervisorAddressTranslationRegister () >> SATP64_MODE_SHIFT) == SATP_MODE_SV39))
   {
     return Address | ~(BIT39 - 1);

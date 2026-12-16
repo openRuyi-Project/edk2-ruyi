@@ -236,7 +236,7 @@ Config (UINT16 Segment, UINT8 Bus, UINT8 Device, UINT8 Function, UINT16 Reg,
       (Width != 1 && Width != 2 && Width != 4) || Reg >= 4096 || (Reg & (Width - 1)) || !Value) {
     return EFI_INVALID_PARAMETER;
   }
-  Base = mPorts[Index].Reg;
+  Base = CpuMmioAddress (mPorts[Index].Reg);
   if ((!Bus && (Device || Function)) || (Bus == 1 && Device) ||
       (Bus && !(MmioRead32 (Base + PCIE_LM_BASE) & BIT0))) {
     return EFI_NOT_FOUND;
@@ -281,13 +281,14 @@ Cells (CONST UINT32 *P)
 }
 
 STATIC EFI_STATUS
-InitPort (CONST VOID *Fdt, INT32 Node, UINTN I)
+InitPort (CONST VOID *Fdt, INT32 Node, UINTN I, BOOLEAN Pisces)
 {
   SG_PORT *Port = &mPorts[I];
   PCI_ROOT_BRIDGE *Root = &mRoots[I];
   CONST UINT32 *P, *Ranges;
   INT32 Len, Count;
-  UINTN Domain, RegSize, CfgSize;
+  UINTN Domain, RegSize, CfgSize, Registers;
+  UINT64 Window = 0;
   EFI_STATUS Status;
   P = FdtGetProp (Fdt, Node, "bus-range", &Len);
   if (!P || Len != 8 || P[0] || Fdt32ToCpu (P[1]) != 255) { return EFI_UNSUPPORTED; }
@@ -310,12 +311,25 @@ InitPort (CONST VOID *Fdt, INT32 Node, UINTN I)
   }
   Status = FdtGetMmio (Fdt, Node, CfgIndex, EFI_PAGE_SIZE, &Port->Cfg, &CfgSize);
   if (EFI_ERROR (Status)) { return Status; }
+  if (Pisces) {
+    // Only the two external controllers fit the Pisces Sv39 mapping.
+    if (Port->Reg == 0x7062000000ULL) {
+      Window = 0x4800000000ULL;
+    } else if (Port->Reg == 0xf060000000ULL) {
+      Window = 0xc000000000ULL;
+    } else {
+      return EFI_UNSUPPORTED;
+    }
+    if ((RegSize > SIZE_8MB) || (Port->Cfg != Window) || (CfgSize != EFI_PAGE_SIZE)) {
+      return EFI_UNSUPPORTED;
+    }
+  }
   Status = FdtMapMmio (Port->Reg, RegSize);
   if (EFI_ERROR (Status)) { return Status; }
   Status = FdtMapMmio (Port->Cfg, CfgSize);
   if (EFI_ERROR (Status)) { return Status; }
 
-  Port->Reg = CpuMmioAddress (Port->Reg);
+  Registers = CpuMmioAddress (Port->Reg);
 
   Root->Segment = Domain;
   Root->Bus.Limit = 255;
@@ -345,6 +359,9 @@ InitPort (CONST VOID *Fdt, INT32 Node, UINTN I)
     PCI_ROOT_BRIDGE_APERTURE *Aperture;
     if (!Space || Size < EFI_PAGE_SIZE || (Size & (Size - 1)) || ((Pci | Cpu) & (Size - 1)) ||
         Pci > MAX_UINT64 - Size || Cpu > MAX_UINT64 - Size) { return EFI_UNSUPPORTED; }
+    if (Pisces && ((Cpu < Window) || (Cpu + Size > Window + SIZE_16GB))) {
+      return EFI_UNSUPPORTED;
+    }
     if (Space == 1) { Aperture = &Root->Io; }
     else if (Pci <= MAX_UINT32) { Aperture = (Flags & BIT30) ? &Root->PMem : &Root->Mem; }
     else { Aperture = (Flags & BIT30) ? &Root->PMemAbove4G : &Root->MemAbove4G; }
@@ -353,17 +370,24 @@ InitPort (CONST VOID *Fdt, INT32 Node, UINTN I)
     Aperture->Limit = Pci + Size - 1;
     // The CPU HOB exposes a 32-bit port I/O space. Map its port numbers
     // to the full physical MMIO aperture in the CPU I/O protocol.
-    Aperture->Translation = Pci - ((Space == 1) ? (UINT32)Cpu : Cpu);
+    Aperture->Translation = Pci - Cpu;
     if (Space == 1) {
+      UINT32 IoBase = (UINT32)Cpu;
+      // Both Pisces I/O windows have the same low 32 bits. Keep the
+      // peer's logical port range in the lower half of GCD I/O space.
+      if (Pisces && (Port->Reg == 0xf060000000ULL)) {
+        IoBase &= ~BIT31;
+      }
+      Aperture->Translation = Pci - IoBase;
       mIoBases[I] = Cpu;
       Status = FdtMapMmio (Cpu, Size);
       if (EFI_ERROR (Status)) { return Status; }
     }
-    PcieHostSetOutboundRegion (Port->Reg, 0, J + 1, Space != 1, Pci, Cpu, Size);
+    PcieHostSetOutboundRegion (Registers, 0, J + 1, Space != 1, Pci, Cpu, Size);
   }
-  PcieHostInitRootPort (0x1f1c, 0x2042, Port->Reg);
-  PcieHostNoBarMatchInboundConfig (48, Port->Reg);
-  PcieHostSetOutboundRegionForConfigureSpaceAccess (Port->Reg, Port->Cfg, 0);
+  PcieHostInitRootPort (0x1f1c, 0x2042, Registers);
+  PcieHostNoBarMatchInboundConfig (48, Registers);
+  PcieHostSetOutboundRegionForConfigureSpaceAccess (Registers, Port->Cfg, 0);
   return EFI_SUCCESS;
 }
 
@@ -375,10 +399,11 @@ Sg2042PciEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   INT32 Node = -1;
   EFI_STATUS Status = Sg2042PreparePciFdt (&Fdt);
   if (EFI_ERROR (Status)) { return Status; }
+  BOOLEAN Pisces = FdtStringListSearch (Fdt, 0, "compatible", "sophgo,sg2042-pisces") >= 0;
   while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "sophgo,sg2042-pcie-host")) >= 0) {
     if (!FdtNodeEnabled (Fdt, Node)) { continue; }
     if (mHost.Count == MAX_ROOTS) { return EFI_COMPROMISED_DATA; }
-    Status = InitPort (Fdt, Node, mHost.Count);
+    Status = InitPort (Fdt, Node, mHost.Count, Pisces);
     if (EFI_ERROR (Status)) { return Status; }
     mHost.Count++;
   }
