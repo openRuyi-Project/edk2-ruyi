@@ -74,6 +74,8 @@
   RngLib|MdePkg/Library/BaseRngLibNull/BaseRngLibNull.inf
 
 [PcdsFixedAtBuild]
+  # PCIe switches can return Configuration Request Retry Status while starting.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPciCrsTimeoutSeconds|60
   # Keep the fallback time saved by previous SG2042 test builds.
   gRuyiPlatformTokenSpaceGuid.PcdVirtualRtcTimeVariableName|L"Sg2042VirtualTime"
   # Match RiscVVirt: avoid walking entire lists on every network/pool operation.
