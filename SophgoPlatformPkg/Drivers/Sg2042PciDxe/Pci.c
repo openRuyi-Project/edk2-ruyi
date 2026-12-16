@@ -16,11 +16,14 @@
 #include <Library/FdtHardwareLib.h>
 #include <Library/FdtLib.h>
 #include <Library/DevicePathLib.h>
+#include <Protocol/PciPlatform.h>
 #include <Protocol/PlatformPciController.h>
 #include <Protocol/PciHostBridgeResourceAllocation.h>
 #include <Protocol/PciIo.h>
 #include <IndustryStandard/PciExpress21.h>
 #include <Library/UefiBootServicesTableLib.h>
+
+extern EFI_PCI_PLATFORM_PROTOCOL  gPiscesPciPlatform;
 
 #define RP_NO_BAR  2
 
@@ -412,6 +415,11 @@ Sg2042PciEntry (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
   mHost.Controller.Config = Config;
   mHost.Bridges = mRoots;
   mHost.IoMmioBases = mIoBases;
+  if (Pisces) {
+    return gBS->InstallMultipleProtocolInterfaces (
+                  &Handle, &gRuyiPciControllerProtocolGuid, &mHost,
+                  &gEfiPciPlatformProtocolGuid, &gPiscesPciPlatform, NULL);
+  }
   return gBS->InstallProtocolInterface (&Handle, &gRuyiPciControllerProtocolGuid,
                                          EFI_NATIVE_INTERFACE, &mHost);
 }
