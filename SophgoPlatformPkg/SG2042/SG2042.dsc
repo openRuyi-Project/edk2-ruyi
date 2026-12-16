@@ -126,6 +126,7 @@
   RuyiPlatformPkg/Drivers/PciCpuIo2Dxe/PciCpuIo2Dxe.inf
   MdeModulePkg/Bus/Pci/PciHostBridgeDxe/PciHostBridgeDxe.inf
   MdeModulePkg/Bus/Pci/PciBusDxe/PciBusDxe.inf
+!include SophgoPlatformPkg/PciGraphics.dsc.inc
   MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressDxe.inf
   SophgoPlatformPkg/Drivers/Sg2042MmcDxe/Sg2042MmcDxe.inf
   SophgoPlatformPkg/Drivers/Sg2042MacDxe/Sg2042MacDxe.inf
