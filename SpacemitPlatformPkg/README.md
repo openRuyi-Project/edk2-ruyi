@@ -1,6 +1,6 @@
 # SpacemiT K3
 
-This package provides UEFI support for the SpacemiT K3 Pico ITX.
+SpacemiT K3 Pico ITX and K3 CoM260 IFX share one firmware image.
 coreboot initializes memory and clocks. OpenSBI provides machine-mode
 services. EDK2 provides device protocols, Setup and USB Fastboot.
 
@@ -33,6 +33,6 @@ unsupported and Linux uses its native P1 RTC driver.
 
 Firmware Update and the Fastboot `firmware` target preserve UEFI variables,
 valid platform defaults and CPU selection. They clear DDR training data.
-A raw write to the Fastboot `spi` target replaces the entire flash.
+A raw write to the Fastboot `spi0` target replaces the entire flash.
 
 See the [K3 build and installation guide](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/k3/README.md).

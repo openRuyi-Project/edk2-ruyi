@@ -5,7 +5,7 @@ Use ruyifirmware to build firmware images for these boards.
 
 | Platform package | Board | Documentation |
 | --- | --- | --- |
-| `SpacemitPlatformPkg` | SpacemiT K3 Pico ITX | [K3](SpacemitPlatformPkg/README.md) |
+| `SpacemitPlatformPkg` | SpacemiT K3 Pico ITX and K3 CoM260 IFX | [K3](SpacemitPlatformPkg/README.md) |
 | `SiFivePlatformPkg` | SiFive HiFive Unmatched A00 | [Unmatched](SiFivePlatformPkg/README.md) |
 | `EswinPlatformPkg` | SiFive HiFive Premier P550, Milk-V Megrez and PINE64 STARPro64 | [P550](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/p550/README.md), [Megrez](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/megrez/README.md), [StarPro64](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/starpro64/README.md) |
 | `EswinPlatformPkg` | ESWIN D560 | [D560](https://github.com/openRuyi-Project/ruyifirmware/blob/ruyi/docs/d560/README.md) |
