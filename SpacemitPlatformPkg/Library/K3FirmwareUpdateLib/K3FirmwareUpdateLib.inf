@@ -21,6 +21,7 @@
   PlatformSettingsLib
   BaseLib
   BaseMemoryLib
+  K3HardwareLib
   BaseCryptLib
   FdtLib
   MemoryAllocationLib

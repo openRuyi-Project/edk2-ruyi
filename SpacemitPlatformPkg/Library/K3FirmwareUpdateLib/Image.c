@@ -7,6 +7,7 @@
 #include <Library/BaseCryptLib.h>
 #include <Library/FdtLib.h>
 #include <Library/K3FirmwareUpdateLib.h>
+#include <Library/K3HardwareLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include "Internal.h"
 
@@ -107,11 +108,12 @@ CheckCbfs (
   CONST UINT8  *Expected
   )
 {
-  CONST UINT8  *Cbfs    = Image + CBFS_OFFSET;
-  UINT32       Required = 0;
-  UINT8        Digest[SHA256_DIGEST_SIZE];
+  CONST K3_BOARD_INFO  *Board = K3GetBoardInfo (NULL);
+  CONST UINT8          *Cbfs = Image + CBFS_OFFSET;
+  UINT32               Required = 0;
+  UINT8                Digest[SHA256_DIGEST_SIZE];
 
-  if (!Sha256Init (Context)) {
+  if (!Board || !Sha256Init (Context)) {
     return FALSE;
   }
 
@@ -184,14 +186,14 @@ CheckCbfs (
         Required |= BIT2;
       }
 
-      if (!AsciiStrCmp (Name, "k3-pico-itx.dtb") && (Type == 0x50)) {
+      if (!AsciiStrCmp (Name, Board->DtbName) && (Type == 0x50)) {
         VOID  *Fdt = AllocateCopyPool (Length, File + Offset);
         if (!Fdt) {
           return FALSE;
         }
 
         BOOLEAN  Valid = Length >= 40 && !FdtCheckHeader (Fdt) && FdtTotalSize (Fdt) <= Length &&
-                         FdtStringListSearch (Fdt, 0, "compatible", "spacemit,k3-pico-itx") >= 0;
+                         FdtStringListSearch (Fdt, 0, "compatible", Board->Compatible) == 0;
         FreePool (Fdt);
         if (!Valid) {
           return FALSE;
