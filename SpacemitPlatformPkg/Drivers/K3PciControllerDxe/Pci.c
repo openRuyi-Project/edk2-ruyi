@@ -209,7 +209,7 @@ Binding (
 
   UINTN                Apmu, Size;
   EFI_STATUS           Status    = K3FdtRegister (Fdt, ControlProvider, 0, 0x200, &Apmu, &Size);
-  static CONST UINT32  Offsets[] = { 0x1f0, 0x1f8, 0x1c8, 0x1b8, 0x1e8 };
+  static CONST UINT32  Offsets[] = { 0x1f0, 0x1f8, 0x1c8, 0x1e0, 0x1e8 };
 
   if (EFI_ERROR (Status) || (Port->Control != Apmu + Offsets[Id])) {
     return EFI_COMPROMISED_DATA;

@@ -390,7 +390,7 @@ K3ComboEntry (
   }
 
   // This cold-init owner refuses to change a matrix with active PCIe LTSSMs.
-  static CONST UINT32  Controls[] = { 0x1f0, 0x1f8, 0x1c8, 0x1b8, 0x1e8 };
+  static CONST UINT32  Controls[] = { 0x1f0, 0x1f8, 0x1c8, 0x1e0, 0x1e8 };
 
   for (UINTN I = 0; I < ARRAY_SIZE (Controls); I++) {
     if (MmioRead32 (Apmu + Controls[I]) & BIT6) {
