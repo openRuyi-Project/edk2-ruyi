@@ -6,6 +6,11 @@
 #define K3_EC_VERSION_SIZE  32
 #define K3_EC_UPDATE_SIZE   SIZE_256KB
 
+BOOLEAN
+K3EcSupported (
+  VOID
+  );
+
 EFI_STATUS
 K3EcGetVersion (
   CHAR8  Version[K3_EC_VERSION_SIZE]

@@ -4,8 +4,8 @@
 #include <Library/BaseMemoryLib.h>
 #include <Library/FastbootPlatformLib.h>
 #include <Library/K3EcLib.h>
+#include <Library/K3HardwareLib.h>
 #include <Library/MemoryAllocationLib.h>
-#include <Library/PcdLib.h>
 #include <Library/PrintLib.h>
 #include <Library/UefiLib.h>
 #include "Spi.h"
@@ -51,7 +51,7 @@ FastbootPlatformInit (
 
   mTargets = NULL;
   mCount   = 0;
-  if (!EFI_ERROR (K3EcGetVersion (EcVersion))) {
+  if (K3EcSupported () && !EFI_ERROR (K3EcGetVersion (EcVersion))) {
     Print (L"EC firmware: %a\r\n", EcVersion);
     Print (L"Fastboot ec: external EC image, explicit activation required\r\n");
   }
@@ -103,7 +103,15 @@ FastbootPlatformStop (
 STATIC EFI_STATUS
 TargetCapacity (CONST CHAR8 *Name, UINT64 *Bytes)
 {
-  if (!AsciiStrCmp (Name, "ec")) { *Bytes = K3_EC_UPDATE_SIZE; return EFI_SUCCESS; }
+  if (!AsciiStrCmp (Name, "ec")) {
+    if (!K3EcSupported ()) {
+      return EFI_NOT_FOUND;
+    }
+
+    *Bytes = K3_EC_UPDATE_SIZE;
+    return EFI_SUCCESS;
+  }
+
   if ((IsRawSpi (Name) || !AsciiStrCmp (Name, K3_FIRMWARE_TARGET)) && K3FastbootSpiAvailable ()) {
     *Bytes = K3FastbootSpiSize (); return EFI_SUCCESS;
   }
@@ -114,8 +122,11 @@ EFI_STATUS
 FastbootGetVar (CONST CHAR8 *Name, CHAR8 *Value, UINTN Size)
 {
   if (Name == NULL || Value == NULL || Size == 0) { return EFI_INVALID_PARAMETER; }
-  if (!AsciiStrCmp (Name, "product")) { return AsciiStrCpyS (Value, Size, (CONST CHAR8 *)PcdGetPtr (PcdSystemProductName)); }
-  if (!AsciiStrCmp (Name, "version-ec")) {
+  if (!AsciiStrCmp (Name, "product")) {
+    CONST K3_BOARD_INFO  *Board = K3GetBoardInfo (NULL);
+    return Board ? AsciiStrCpyS (Value, Size, Board->ProductName) : EFI_UNSUPPORTED;
+  }
+  if (!AsciiStrCmp (Name, "version-ec") && K3EcSupported ()) {
     CHAR8 Version[K3_EC_VERSION_SIZE];
     EFI_STATUS Status = K3EcGetVersion (Version);
     return EFI_ERROR (Status) ? Status : AsciiStrCpyS (Value, Size, Version);
@@ -136,7 +147,7 @@ FastbootRead (
     return EFI_INVALID_PARAMETER;
   }
 
-  if (!AsciiStrCmp (Name, "ec")) {
+  if (!AsciiStrCmp (Name, "ec") && K3EcSupported ()) {
     if (Offset > MAX_UINT32) {
       return EFI_INVALID_PARAMETER;
     }
@@ -163,7 +174,7 @@ FastbootFlash (
     return EFI_INVALID_PARAMETER;
   }
 
-  if (!AsciiStrCmp (Name, "ec")) {
+  if (!AsciiStrCmp (Name, "ec") && K3EcSupported ()) {
     return K3EcUpdate (Data, Size, Progress);
   }
 
@@ -193,7 +204,7 @@ FastbootFlashInfo (
   CONST CHAR8 *Name
   )
 {
-  return AsciiStrCmp (Name, "ec") == 0 ?
+  return !AsciiStrCmp (Name, "ec") && K3EcSupported () ?
          "EC verified; use oem reboot-ec to activate" : NULL;
 }
 
@@ -206,7 +217,7 @@ FastbootOem (
   EFI_STATUS Status;
 
   *Message = NULL;
-  if (AsciiStrCmp (Command, "reboot-ec") != 0) {
+  if (AsciiStrCmp (Command, "reboot-ec") || !K3EcSupported ()) {
     return EFI_NOT_FOUND;
   }
 

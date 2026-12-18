@@ -42,6 +42,16 @@ STATIC_ASSERT (sizeof (EC_FLASH_INFO_RESPONSE) == 16, "EC flash response size");
 
 STATIC BOOLEAN  mMapped;
 
+BOOLEAN
+K3EcSupported (
+  VOID
+  )
+{
+  CONST K3_BOARD_INFO  *Board = K3GetBoardInfo (NULL);
+
+  return (Board != NULL) && Board->HasEc;
+}
+
 STATIC UINT32
 Le32 (
   CONST UINT8  *Data
@@ -59,6 +69,10 @@ Prepare (
 
   if (!mMapped) {
     CONST UINTN  Pages[] = { 0xd4282000, 0xd4090000, EC_ESPI, EC_WINDOW };
+    if (!K3EcSupported ()) {
+      return EFI_UNSUPPORTED;
+    }
+
     for (UINTN I = 0; I < ARRAY_SIZE (Pages); I++) {
       Status = K3MapMmio (Pages[I], SIZE_4KB);
       if (EFI_ERROR (Status)) {
