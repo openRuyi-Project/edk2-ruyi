@@ -4,6 +4,7 @@
 #define SPACEMIT_TLV_LIB_H
 #include <Uefi.h>
 #define SPACEMIT_TLV_HEADER_SIZE  11
+#define SPACEMIT_TLV_PRODUCT      0x21
 #define SPACEMIT_TLV_MAC_BASE     0x24
 #define SPACEMIT_TLV_MAC_COUNT    0x2a
 #define SPACEMIT_TLV_DDR_PART     0x45

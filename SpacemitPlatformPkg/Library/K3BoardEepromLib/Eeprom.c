@@ -1,17 +1,15 @@
 /* SPDX-License-Identifier: BSD-2-Clause-Patent */
 #include <Uefi.h>
-#include <Guid/Fdt.h>
-#include <Guid/RiscVSecHobData.h>
+#include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
 #include <Library/FdtLib.h>
-#include <Library/HobLib.h>
 #include <Library/IoLib.h>
 #include <Library/K3BoardEepromLib.h>
 #include <Library/K3HardwareLib.h>
 #include <Library/K3I2cLib.h>
+#include <Library/SpacemitTlvLib.h>
 #include <Library/TimerLib.h>
-#include <Library/UefiLib.h>
 #define APBC_TWSI2       0xd4015038
 #define EEPROM_ADDRESS   0x50
 #define TARGET_COMPAT    "atmel,24c02"
@@ -83,6 +81,47 @@ WritePage (
   return Status;
 }
 
+// A failed page write can invalidate the CRC. Keep the last verified
+// identity so the same backup can be written again in this session.
+STATIC UINT8  mProduct[MAX_UINT8];
+STATIC UINTN  mProductLength;
+
+STATIC VOID
+RememberProduct (
+  CONST UINT8  *Data,
+  UINTN        Size
+  )
+{
+  UINTN  Offset;
+
+  if (!EFI_ERROR (SpacemitTlvFind (Data, Size, SPACEMIT_TLV_PRODUCT, &Offset)) &&
+      Data[Offset + 1])
+  {
+    mProductLength = Data[Offset + 1];
+    CopyMem (mProduct, Data + Offset + 2, mProductLength);
+  }
+}
+
+STATIC BOOLEAN
+SameProduct (
+  CONST UINT8  *Staged,
+  UINTN        Size,
+  CONST CHAR8  *BootProduct
+  )
+{
+  UINTN  Offset;
+
+  if (EFI_ERROR (SpacemitTlvFind (Staged, Size, SPACEMIT_TLV_PRODUCT, &Offset))) {
+    return FALSE;
+  }
+
+  // Without a valid record, follow the bootblock's board selection.
+  CONST VOID  *Product = mProductLength ? mProduct : (CONST VOID *)BootProduct;
+  UINTN       Length   = mProductLength ? mProductLength : AsciiStrLen (BootProduct);
+
+  return (Length == Staged[Offset + 1]) && !CompareMem (Product, Staged + Offset + 2, Length);
+}
+
 EFI_STATUS
 K3BoardEepromAccess (
   UINT8    *Eeprom,
@@ -90,7 +129,7 @@ K3BoardEepromAccess (
   UINTN    CommitOffset
   )
 {
-  VOID          *Fdt = NULL;
+  CONST VOID    *Fdt;
   EFI_STATUS    Status;
   INT32         Node, Bus, Length;
   CONST UINT32  *Reg;
@@ -105,51 +144,29 @@ K3BoardEepromAccess (
     return EFI_INVALID_PARAMETER;
   }
 
-  Status = EfiGetSystemConfigurationTable (&gFdtTableGuid, &Fdt);
-  if (EFI_ERROR (Status)) {
-    CONST EFI_GUID     Guid = RISCV_SEC_HANDOFF_HOB_GUID;
-    EFI_HOB_GUID_TYPE  *Hob = GetFirstGuidHob (&Guid);
+  CONST K3_BOARD_INFO  *Board = K3GetBoardInfo (&Fdt);
 
-    if (Hob && (GET_GUID_HOB_DATA_SIZE (Hob) >=
-                sizeof (RISCV_SEC_HANDOFF_DATA)))
+  if (!Board) {
+    return EFI_UNSUPPORTED;
+  }
+
+  // The module and carrier can both expose a 24C02 at address 0x50.
+  // Only TWSI2 holds the module identity and its MAC address range.
+  Node = -1;
+  while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, TARGET_COMPAT)) >= 0) {
+    Bus = FdtParentOffset (Fdt, Node);
+    Reg = FdtGetProp (Fdt, Node, "reg", &Length);
+    if (K3FdtEnabled (Fdt, Node) && Reg && (Length == 4) &&
+        (Fdt32ToCpu (*Reg) == EEPROM_ADDRESS) &&
+        (FdtStringListSearch (Fdt, Bus, "compatible", "spacemit,k3-i2c") >= 0) &&
+        !EFI_ERROR (K3FdtRegister (Fdt, Bus, 0, 0x20, &mBase, &Bytes)) &&
+        (mBase == TARGET_BASE))
     {
-      RISCV_SEC_HANDOFF_DATA  Handoff;
-
-      CopyMem (&Handoff, GET_GUID_HOB_DATA (Hob), sizeof (Handoff));
-      Fdt    = Handoff.FdtPointer;
-      Status = Fdt ? EFI_SUCCESS : EFI_NOT_FOUND;
+      break;
     }
   }
 
-  if (EFI_ERROR (Status) || !Fdt || FdtCheckHeader (Fdt) ||
-      (FdtTotalSize (Fdt) > SIZE_1MB) ||
-      (FdtStringListSearch (
-         Fdt,
-         0,
-         "compatible",
-         "spacemit,k3-pico-itx"
-         ) < 0))
-  {
-    return EFI_UNSUPPORTED;
-  }
-
-  Node = FdtNodeOffsetByCompatible (Fdt, -1, TARGET_COMPAT);
-  Bus  = FdtParentOffset (Fdt, Node);
-  Reg  = FdtGetProp (Fdt, Node, "reg", &Length);
-  if (!K3FdtEnabled (Fdt, Node) || !Reg || (Length != 4) ||
-      (Fdt32ToCpu (*Reg) != EEPROM_ADDRESS) ||
-      (FdtStringListSearch (
-         Fdt,
-         Bus,
-         "compatible",
-         "spacemit,k3-i2c"
-         ) < 0))
-  {
-    return EFI_UNSUPPORTED;
-  }
-
-  Status = K3FdtRegister (Fdt, Bus, 0, 0x20, &mBase, &Bytes);
-  if (EFI_ERROR (Status) || (mBase != TARGET_BASE)) {
+  if (Node < 0) {
     return EFI_UNSUPPORTED;
   }
 
@@ -217,9 +234,22 @@ K3BoardEepromAccess (
     mBase + ICR,
     SCL_ENABLE | UNIT_ENABLE | GENERAL_DISABLE
     );
+
+  UINT8  Current[256];
+  UINT8  *Record = Write ? Current : Eeprom;
+
+  Status = ReadRegisters (0, Record, sizeof (Current));
+  if (EFI_ERROR (Status)) {
+    goto RestoreClock;
+  }
+
+  RememberProduct (Record, sizeof (Current));
   if (Write) {
-    UINT8  Current[256];
-    Status = ReadRegisters (0, Current, sizeof (Current));
+    if (!SameProduct (Eeprom, sizeof (Current), Board->EepromProduct)) {
+      Status = EFI_WRITE_PROTECTED;
+      goto RestoreClock;
+    }
+
     for (UINTN Phase = 0; !EFI_ERROR (Status) && Phase < 2; Phase++) {
       for (UINTN Offset = 0;
            !EFI_ERROR (Status) && Offset < 256; Offset += 8)
@@ -243,8 +273,6 @@ K3BoardEepromAccess (
         }
       }
     }
-  } else {
-    Status = ReadRegisters (0, Eeprom, 256);
   }
 
 RestoreClock:

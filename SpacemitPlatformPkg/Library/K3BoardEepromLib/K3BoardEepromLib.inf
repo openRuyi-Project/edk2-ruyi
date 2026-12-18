@@ -9,17 +9,14 @@
   Eeprom.c
 [Packages]
   MdePkg/MdePkg.dec
-  UefiCpuPkg/UefiCpuPkg.dec
   SpacemitPlatformPkg/SpacemitPlatformPkg.dec
 [LibraryClasses]
+  BaseLib
   BaseMemoryLib
   DebugLib
   FdtLib
-  HobLib
   IoLib
   K3HardwareLib
   K3I2cLib
+  SpacemitTlvLib
   TimerLib
-  UefiLib
-[Guids]
-  gFdtTableGuid

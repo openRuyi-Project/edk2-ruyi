@@ -8,16 +8,18 @@
 
 STATIC CONST K3_BOARD_INFO  mBoards[] = {
   {
-    .Compatible  = "spacemit,k3-pico-itx",
-    .ProductName = "SpacemiT K3 Pico ITX",
-    .DtbName     = "k3-pico-itx.dtb",
-    .HasEc       = TRUE
+    .Compatible    = "spacemit,k3-pico-itx",
+    .ProductName   = "SpacemiT K3 Pico ITX",
+    .EepromProduct = "k3-pico-itx",
+    .DtbName       = "k3-pico-itx.dtb",
+    .HasEc         = TRUE
   },
   {
-    .Compatible   = "spacemit,k3-com260-ifx",
-    .ProductName  = "SpacemiT K3 CoM260 IFX",
-    .DtbName      = "k3-com260-ifx.dtb",
-    .FirmwareUsbA = TRUE
+    .Compatible    = "spacemit,k3-com260-ifx",
+    .ProductName   = "SpacemiT K3 CoM260 IFX",
+    .EepromProduct = "k3_com260_ifx",
+    .DtbName       = "k3-com260-ifx.dtb",
+    .FirmwareUsbA  = TRUE
   }
 };
 

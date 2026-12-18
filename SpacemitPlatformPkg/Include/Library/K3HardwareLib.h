@@ -7,6 +7,7 @@
 typedef struct {
   CONST CHAR8    *Compatible;
   CONST CHAR8    *ProductName;
+  CONST CHAR8    *EepromProduct;
   CONST CHAR8    *DtbName;
   BOOLEAN        HasEc;
   BOOLEAN        FirmwareUsbA;

@@ -22,6 +22,7 @@ STATIC CONST CHAR16  mHelp[] =
   L"tlv_eeprom -w                    Write staged changes and verify\r\n"
   L"tlv_eeprom -b <file>             Save physical 256-byte backup\r\n"
   L"tlv_eeprom -i <file>             Stage a valid 256-byte backup\r\n"
+  L"Keep the original product name (0x21) when importing a backup.\r\n"
   L"Codes are hexadecimal. MAC count 0x2a is decimal.\r\n"
   L"0x24 is base MAC; 0x2a is a consecutive address count.\r\n"
   L"-s supports text fields, Ethernet/Wi-Fi/Bluetooth MAC and count.\r\n"
@@ -104,7 +105,7 @@ IsText (
   UINT8  Code
   )
 {
-  return (Code >= 0x21 && Code <= 0x23) || Code == 0x25 ||
+  return (Code >= SPACEMIT_TLV_PRODUCT && Code <= 0x23) || Code == 0x25 ||
          (Code >= 0x27 && Code <= 0x29) ||
          (Code >= 0x2b && Code <= 0x2f) ||
          Code == SPACEMIT_TLV_DDR_PART || Code == 0x80 || Code == 0x83;
@@ -116,7 +117,7 @@ Name (
   )
 {
   switch (Code) {
-    case 0x21:
+    case SPACEMIT_TLV_PRODUCT:
       return L"Product name";
     case 0x22:
       return L"Part number";
@@ -347,6 +348,12 @@ Run (
     }
 
     Status = K3BoardEepromAccess (mData, TRUE, Used - 4);
+    if (Status == EFI_WRITE_PROTECTED) {
+      ShellPrintEx (-1, -1, L"Write blocked. Product name (0x21) must match the module.\r\n"
+                           L"Changes remain staged. Use -r to discard all changes.\r\n");
+      return Status;
+    }
+
     UINT8  Actual[256];
     if (!EFI_ERROR (Status)) {
       Status = K3BoardEepromAccess (Actual, FALSE, 0);
@@ -356,8 +363,7 @@ Run (
     }
 
     if (EFI_ERROR (Status)) {
-      mLoaded = FALSE;
-      mDirty  = FALSE;
+      ShellPrintEx (-1, -1, L"Changes remain staged. Retry with -w before rebooting.\r\n");
     } else {
       mDirty = FALSE;
       ShellPrintEx (-1, -1, L"EEPROM write and 256-byte readback verified.\r\n");
@@ -372,6 +378,11 @@ Run (
   Status = StrHexToUintnS (Argv[2], &End, &Code);
   if (EFI_ERROR (Status) || *End || (Code == 0) || (Code >= 0xfe)) {
     return EFI_INVALID_PARAMETER;
+  }
+
+  if (Code == SPACEMIT_TLV_PRODUCT) {
+    ShellPrintEx (-1, -1, L"The module product name (0x21) is read-only.\r\n");
+    return EFI_WRITE_PROTECTED;
   }
 
   UINT8  Value[255];
