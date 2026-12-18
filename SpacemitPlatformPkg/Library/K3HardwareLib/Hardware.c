@@ -27,11 +27,12 @@ K3MapMmio (UINTN Base, UINTN Bytes)
 }
 
 EFI_STATUS
-K3RequireFixedSupply (
+K3ParseFixedSupply (
   CONST VOID   *Fdt,
   INT32        Consumer,
   CONST CHAR8  *Property,
-  UINT32       Microvolts
+  UINT32       Microvolts,
+  K3_GPIO      *Enable OPTIONAL
   )
 {
   INT32         Length, Supply;
@@ -43,9 +44,7 @@ K3RequireFixedSupply (
 
   Supply = FdtNodeOffsetByPhandle (Fdt, Fdt32ToCpu (*P));
   if (!K3FdtEnabled (Fdt, Supply) ||
-      (FdtStringListSearch (Fdt, Supply, "compatible", "regulator-fixed") < 0) ||
-      !FdtGetProp (Fdt, Supply, "regulator-always-on", &Length) ||
-      FdtGetProp (Fdt, Supply, "gpio", &Length) || FdtGetProp (Fdt, Supply, "gpios", &Length))
+      (FdtStringListSearch (Fdt, Supply, "compatible", "regulator-fixed") < 0))
   {
     return EFI_UNSUPPORTED;
   }
@@ -56,7 +55,40 @@ K3RequireFixedSupply (
   }
 
   P = FdtGetProp (Fdt, Supply, "regulator-max-microvolt", &Length);
-  return P && Length == 4 && Fdt32ToCpu (*P) == Microvolts ? EFI_SUCCESS : EFI_UNSUPPORTED;
+  if (!P || (Length != 4) || (Fdt32ToCpu (*P) != Microvolts)) {
+    return EFI_UNSUPPORTED;
+  }
+
+  CONST CHAR8  *Pin = FdtGetProp (Fdt, Supply, "gpio", &Length) ? "gpio" : NULL;
+
+  if (FdtGetProp (Fdt, Supply, "gpios", &Length)) {
+    if (Pin != NULL) {
+      return EFI_COMPROMISED_DATA;
+    }
+
+    Pin = "gpios";
+  }
+
+  if (!Pin) {
+    if (Enable) {
+      *Enable = (K3_GPIO){ 0 };
+    }
+
+    return FdtGetProp (Fdt, Supply, "regulator-always-on", &Length) ? EFI_SUCCESS : EFI_UNSUPPORTED;
+  }
+
+  if (!Enable) {
+    return EFI_UNSUPPORTED;
+  }
+
+  EFI_STATUS  Status = K3ParseGpio (Fdt, Supply, Pin, Enable);
+
+  if (!EFI_ERROR (Status)) {
+    // The fixed-regulator binding uses this property for the enable polarity.
+    Enable->ActiveLow = FdtGetProp (Fdt, Supply, "enable-active-high", &Length) == NULL;
+  }
+
+  return Status;
 }
 
 typedef struct {

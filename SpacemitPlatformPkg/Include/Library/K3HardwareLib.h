@@ -41,14 +41,6 @@ K3ApplyPins (
   INT32       Consumer
   );
 
-EFI_STATUS
-K3RequireFixedSupply (
-  CONST VOID   *Fdt,
-  INT32        Consumer,
-  CONST CHAR8  *Property,
-  UINT32       Microvolts
-  );
-
 BOOLEAN
 K3FdtEnabled (
   CONST VOID  *Fdt,
@@ -60,6 +52,17 @@ typedef struct {
   UINT32     Mask;
   BOOLEAN    ActiveLow;
 } K3_GPIO;
+
+// Without Enable the supply must already be on.
+EFI_STATUS
+K3ParseFixedSupply (
+  CONST VOID   *Fdt,
+  INT32        Consumer,
+  CONST CHAR8  *Property,
+  UINT32       Microvolts,
+  K3_GPIO      *Enable OPTIONAL
+  );
+
 EFI_STATUS
 K3ParseGpio (
   CONST VOID   *Fdt,

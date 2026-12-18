@@ -245,7 +245,7 @@ Binding (
     return EFI_COMPROMISED_DATA;
   }
 
-  return K3RequireFixedSupply (Fdt, *Child, "vpcie3v3-supply", 3300000);
+  return K3ParseFixedSupply (Fdt, *Child, "vpcie3v3-supply", 3300000, NULL);
 }
 
 STATIC EFI_STATUS

@@ -42,6 +42,7 @@ typedef struct {
   INT32         Node;
   UINTN         Base, Phy, Apmu;
   UINT32        Gate, Resets;
+  K3_GPIO       Vbus, HubReset;
   BOOLEAN       SuperSpeed, Attempted, Owned, Ready, Quarantined;
   EFI_STATUS    Status;
   EFI_HANDLE    Handle;
@@ -239,19 +240,44 @@ Parse (
   }
 
   if (FdtGetProp (mFdt, Node, "vbus-supply", &Length)) {
-    Status = K3RequireFixedSupply (mFdt, Node, "vbus-supply", 5000000);
+    Status = K3ParseFixedSupply (mFdt, Node, "vbus-supply", 5000000, &Port->Vbus);
     if (EFI_ERROR (Status)) {
       return Status;
     }
   }
 
-  // Preserve and validate board-described powered USB hub dependencies.
   for (INT32 Child = FdtFirstSubnode (mFdt, Node); Child >= 0; Child = FdtNextSubnode (mFdt, Child)) {
-    if (K3FdtEnabled (mFdt, Child) && FdtGetProp (mFdt, Child, "vdd-supply", &Length)) {
-      Status = K3RequireFixedSupply (mFdt, Child, "vdd-supply", 3300000);
+    if (!K3FdtEnabled (mFdt, Child)) {
+      continue;
+    }
+
+    BOOLEAN  Vl817 = (FdtStringListSearch (mFdt, Child, "compatible", "usb2109,2817") >= 0) ||
+                     (FdtStringListSearch (mFdt, Child, "compatible", "usb2109,817") >= 0);
+
+    if (Vl817 || FdtGetProp (mFdt, Child, "vdd-supply", &Length)) {
+      Status = K3ParseFixedSupply (mFdt, Child, "vdd-supply", Vl817 ? 5000000 : 3300000, NULL);
       if (EFI_ERROR (Status)) {
         return Status;
       }
+    }
+
+    if (Vl817 && FdtGetProp (mFdt, Child, "reset-gpios", &Length)) {
+      K3_GPIO  Reset;
+
+      Status = K3ParseGpio (mFdt, Child, "reset-gpios", &Reset);
+      if (EFI_ERROR (Status)) {
+        return Status;
+      }
+
+      // The USB 2 and USB 3 companion hubs share a single reset line.
+      if (Port->HubReset.Mask &&
+          ((Port->HubReset.Base != Reset.Base) || (Port->HubReset.Mask != Reset.Mask) ||
+           (Port->HubReset.ActiveLow != Reset.ActiveLow)))
+      {
+        return EFI_UNSUPPORTED;
+      }
+
+      Port->HubReset = Reset;
     }
   }
 
@@ -467,6 +493,27 @@ Initialize (
   Status = Wait (Operational + 4, USBSTS_HALT | USBSTS_CNR, USBSTS_HALT, 50000);
   if (EFI_ERROR (Status)) {
     return Status;
+  }
+
+  if (P->Vbus.Mask) {
+    Status = K3GpioOutput (&P->Vbus, TRUE);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+  }
+
+  if (P->HubReset.Mask) {
+    Status = K3GpioOutput (&P->HubReset, TRUE);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+
+    // VL817 requires a reset pulse of at least 10 us.
+    MicroSecondDelay (10);
+    Status = K3GpioOutput (&P->HubReset, FALSE);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
   }
 
   return RegisterNonDiscoverableMmioDevice (
