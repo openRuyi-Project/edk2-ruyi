@@ -206,14 +206,24 @@ PortParse (
     return EFI_COMPROMISED_DATA;
   }
 
-  Cells = FdtGetProp (Fdt, Root, "bus-range", &Length);
-  if (!Cells || (Length != 8) || !Fdt32ToCpu (Cells[0]) || (Fdt32ToCpu (Cells[0]) > 255) ||
-      (Fdt32ToCpu (Cells[1]) > 255) || (Fdt32ToCpu (Cells[0]) > Fdt32ToCpu (Cells[1])))
+  // A host bridge includes the primary bus in its range. A range on
+  // the root port starts at the secondary bus instead.
+  UINT32  OffsetToPrimary = 0;
+
+  Cells = FdtGetProp (Fdt, Node, "bus-range", &Length);
+  if (!Cells) {
+    OffsetToPrimary = 1;
+    Cells           = FdtGetProp (Fdt, Root, "bus-range", &Length);
+  }
+
+  if (!Cells || (Length != 8) || (Fdt32ToCpu (Cells[0]) < OffsetToPrimary) ||
+      (Fdt32ToCpu (Cells[1]) > 255) ||
+      (Fdt32ToCpu (Cells[0]) - OffsetToPrimary >= Fdt32ToCpu (Cells[1])))
   {
     return EFI_COMPROMISED_DATA;
   }
 
-  Port->BusMin = (UINT8)(Fdt32ToCpu (Cells[0]) - 1);
+  Port->BusMin = (UINT8)(Fdt32ToCpu (Cells[0]) - OffsetToPrimary);
   Port->BusMax = (UINT8)Fdt32ToCpu (Cells[1]);
   if ((FdtAddressCells (Fdt, Node) != 3) || (FdtSizeCells (Fdt, Node) != 2) ||
       (FdtAddressCells (Fdt, FdtParentOffset (Fdt, Node)) != 2))
