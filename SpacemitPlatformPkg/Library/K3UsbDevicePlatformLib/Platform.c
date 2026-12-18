@@ -1,7 +1,6 @@
 /** SPDX-License-Identifier: BSD-2-Clause-Patent */
 #include <Uefi.h>
 #include <IndustryStandard/K3UsbPhy.h>
-#include <Guid/Fdt.h>
 #include <Library/BaseLib.h>
 #include <Library/K3HardwareLib.h>
 #include <Library/FdtLib.h>
@@ -96,6 +95,22 @@ PropertyString (
   return Text && Length == (INT32)AsciiStrLen (Value) + 1 && !AsciiStrCmp (Text, Value);
 }
 
+STATIC BOOLEAN
+PortResourceEnabled (
+  CONST VOID  *Fdt,
+  INT32       Node,
+  BOOLEAN     FirmwareOnly
+  )
+{
+  if (Node < 0) {
+    return FALSE;
+  }
+
+  return K3FdtEnabled (Fdt, Node) ||
+         (FirmwareOnly && PropertyString (Fdt, Node, "status", "disabled") &&
+          K3FdtEnabled (Fdt, FdtParentOffset (Fdt, Node)));
+}
+
 EFI_STATUS
 UsbDevicePlatformInit (
   UINTN  *Base
@@ -103,7 +118,9 @@ UsbDevicePlatformInit (
 {
   STATIC CONST UINT32  ResetIds[]    = { 19, 20, 51 };
   STATIC CONST CHAR8   *ResetNames[] = { "ahb", "vcc", "phy" };
-  VOID                 *Fdt;
+  CONST VOID           *Fdt;
+  CONST K3_BOARD_INFO  *Board;
+  BOOLEAN              FirmwareOnly;
   INT32                Node     = -1;
   INT32                Selected = -1;
   INT32                Length;
@@ -122,19 +139,14 @@ UsbDevicePlatformInit (
     return EFI_INVALID_PARAMETER;
   }
 
-  Status = EfiGetSystemConfigurationTable (&gFdtTableGuid, &Fdt);
-  if (EFI_ERROR (Status) || FdtCheckHeader (Fdt)) {
+  Board = K3GetBoardInfo (&Fdt);
+  if (!Board) {
     return EFI_NOT_FOUND;
   }
 
-  // Consume the same controller and PHY nodes as Linux. Port A is the
-  // dedicated Pico ITX download connector; the other ports remain hosts.
+  // Only port A is wired to the download connector.
   while ((Node = FdtNodeOffsetByCompatible (Fdt, Node, "spacemit,k3-dwc3")) >= 0) {
     UINTN  Address;
-    if (!K3FdtEnabled (Fdt, Node)) {
-      continue;
-    }
-
     Status = K3FdtRegister (Fdt, Node, 0, 0x10000, &Address, NULL);
     if (EFI_ERROR (Status) || (Address != 0xcad00000)) {
       continue;
@@ -152,16 +164,22 @@ UsbDevicePlatformInit (
     return EFI_NOT_FOUND;
   }
 
-  if (!PropertyString (Fdt, Selected, "dr_mode", "peripheral") &&
-      !(PropertyString (Fdt, Selected, "dr_mode", "otg") &&
-        PropertyString (Fdt, Selected, "role-switch-default-mode", "peripheral") &&
-        FdtGetProp (Fdt, Selected, "usb-role-switch", &Length)))
-  {
+  // The IFX tree leaves the Type-C port and both PHYs disabled for the
+  // OS. Fastboot can still use its USB 2 data pair in device mode.
+  FirmwareOnly = Board->FirmwareUsbA && PropertyString (Fdt, Selected, "status", "disabled");
+  if (!PortResourceEnabled (Fdt, Selected, FirmwareOnly) || !PropertyString (Fdt, Selected, "phy_type", "utmi")) {
     return EFI_UNSUPPORTED;
   }
 
-  if (!PropertyString (Fdt, Selected, "maximum-speed", "high-speed") ||
-      !PropertyString (Fdt, Selected, "phy_type", "utmi"))
+  if (FirmwareOnly) {
+    if (FdtGetProp (Fdt, Selected, "dr_mode", &Length) || FdtGetProp (Fdt, Selected, "maximum-speed", &Length)) {
+      return EFI_UNSUPPORTED;
+    }
+  } else if (!PropertyString (Fdt, Selected, "maximum-speed", "high-speed") ||
+             (!PropertyString (Fdt, Selected, "dr_mode", "peripheral") &&
+              !(PropertyString (Fdt, Selected, "dr_mode", "otg") &&
+                PropertyString (Fdt, Selected, "role-switch-default-mode", "peripheral") &&
+                FdtGetProp (Fdt, Selected, "usb-role-switch", &Length))))
   {
     return EFI_UNSUPPORTED;
   }
@@ -206,7 +224,7 @@ UsbDevicePlatformInit (
   }
 
   PhyNode = FdtNodeOffsetByPhandle (Fdt, Fdt32ToCpu (*Phys));
-  if ((PhyNode < 0) || !K3FdtEnabled (Fdt, PhyNode) ||
+  if (!PortResourceEnabled (Fdt, PhyNode, FirmwareOnly) ||
       (FdtStringListSearch (Fdt, PhyNode, "compatible", "spacemit,k3-usb2-phy") < 0))
   {
     return EFI_COMPROMISED_DATA;
@@ -231,7 +249,7 @@ UsbDevicePlatformInit (
   }
 
   PhyNode = FdtNodeOffsetByPhandle (Fdt, Fdt32ToCpu (Phys[1]));
-  if ((PhyNode < 0) || !K3FdtEnabled (Fdt, PhyNode) ||
+  if (!PortResourceEnabled (Fdt, PhyNode, FirmwareOnly) ||
       (FdtStringListSearch (Fdt, PhyNode, "compatible", "spacemit,k3-usb3-phy") < 0))
   {
     return EFI_COMPROMISED_DATA;
