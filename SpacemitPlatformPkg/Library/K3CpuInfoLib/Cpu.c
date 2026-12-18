@@ -6,7 +6,7 @@
 #include <Library/BaseMemoryLib.h>
 #include <Library/FdtLib.h>
 #include <Library/HobLib.h>
-#include <Library/PcdLib.h>
+#include <Library/K3HardwareLib.h>
 #include <Library/PrintLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 
@@ -34,6 +34,7 @@ PlatformCpuInfo (
   VOID       *Context
   )
 {
+  CONST K3_BOARD_INFO      *Board = K3GetBoardInfo (NULL);
   CONST EFI_GUID           Guid = RISCV_SEC_HANDOFF_HOB_GUID;
   EFI_HOB_GUID_TYPE        *Hob = GetFirstGuidHob (&Guid);
   RISCV_SEC_HANDOFF_DATA   Handoff;
@@ -45,7 +46,11 @@ PlatformCpuInfo (
   INT32                    Cpus, Node, Length;
   EFI_STATUS               Status;
 
-  UnicodeSPrint (Text, sizeof (Text), L"%a", (CHAR8 *)FixedPcdGetPtr (PcdSystemProductName));
+  if (Board == NULL) {
+    return EFI_UNSUPPORTED;
+  }
+
+  UnicodeSPrint (Text, sizeof (Text), L"%a", Board->ProductName);
   EMIT (L"System", Text);
   EMIT (L"Processor", L"SpacemiT K3");
   if (!Hob || (GET_GUID_HOB_DATA_SIZE (Hob) < sizeof (Handoff))) {

@@ -11,6 +11,7 @@
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
 #include <Library/HobLib.h>
+#include <Library/K3HardwareLib.h>
 #include <Library/PcdLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 
@@ -163,6 +164,11 @@ PublishBoardInfo (
   UINTN                        Index, DeviceCount;
   CONST K3_MEMORY_INFO         *Memory;
   CONST CHAR8                  *MemoryStrings[2];
+  CONST K3_BOARD_INFO          *Board = K3GetBoardInfo (NULL);
+
+  if (Board == NULL) {
+    return EFI_UNSUPPORTED;
+  }
 
   Status = gBS->LocateProtocol (&gEfiSmbiosProtocolGuid, NULL, (VOID **)&Smbios);
   if (EFI_ERROR (Status)) {
@@ -219,7 +225,7 @@ PublishBoardInfo (
   System.ProductName  = 2;
   System.WakeUpType   = SystemWakeupTypeUnknown;
   SystemStrings[0]    = "SpacemiT";
-  SystemStrings[1]    = FixedPcdGetPtr (PcdSystemProductName);
+  SystemStrings[1]    = Board->ProductName;
   Status              = RuyiSmbiosAddRecord (Smbios, &System.Hdr, SystemStrings, ARRAY_SIZE (SystemStrings), &Handle);
   if (EFI_ERROR (Status)) {
     return Status;

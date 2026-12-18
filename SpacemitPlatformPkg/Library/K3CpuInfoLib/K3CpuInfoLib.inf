@@ -16,12 +16,10 @@
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
+  K3HardwareLib
   FdtLib
   HobLib
-  PcdLib
   PrintLib
   UefiBootServicesTableLib
 [Protocols]
   gSpacemitClockProtocolGuid
-[FixedPcd]
-  gSpacemitPlatformTokenSpaceGuid.PcdSystemProductName

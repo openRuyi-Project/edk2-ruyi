@@ -19,6 +19,7 @@
   FdtLib
   BaseLib
   BaseMemoryLib
+  K3HardwareLib
   DebugLib
   HobLib
   PcdLib
@@ -29,7 +30,6 @@
   gEfiSmbiosProtocolGuid
 [FixedPcd]
   gSpacemitPlatformTokenSpaceGuid.PcdFdSize
-  gSpacemitPlatformTokenSpaceGuid.PcdSystemProductName
   gSpacemitPlatformTokenSpaceGuid.PcdDramDeviceCount
 [Guids]
   gSpacemitMemoryInfoGuid
