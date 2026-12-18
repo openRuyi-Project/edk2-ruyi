@@ -46,7 +46,6 @@
   gSpacemitPlatformTokenSpaceGuid.PcdSecMemoryBase|0x122000000|UINT64|0x3
   gSpacemitPlatformTokenSpaceGuid.PcdSecMemorySize|0x2000000|UINT64|0x4
   gSpacemitPlatformTokenSpaceGuid.PcdSecStackSize|0x10000|UINT32|0x5
-  gSpacemitPlatformTokenSpaceGuid.PcdSystemProductName|"SpacemiT K3 Pico ITX"|VOID*|0x6
   gSpacemitPlatformTokenSpaceGuid.PcdDramDeviceCount|2|UINT16|0x7
 
   gSpacemitPlatformTokenSpaceGuid.PcdRtl8127MacAddressIndex|1|UINT16|0xa

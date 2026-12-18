@@ -199,7 +199,6 @@
   gSpacemitPlatformTokenSpaceGuid.PcdSecMemoryBase|0x122000000
   gSpacemitPlatformTokenSpaceGuid.PcdSecMemorySize|0x2000000
   gSpacemitPlatformTokenSpaceGuid.PcdSecStackSize|0x10000
-  gSpacemitPlatformTokenSpaceGuid.PcdSystemProductName|"SpacemiT K3 Pico ITX"
   gSpacemitPlatformTokenSpaceGuid.PcdDramDeviceCount|2
 
 [PcdsDynamicDefault]
