@@ -3,6 +3,21 @@
 #ifndef SPACEMIT_K3_HARDWARE_LIB_H
 #define SPACEMIT_K3_HARDWARE_LIB_H
 #include <Uefi.h>
+
+typedef struct {
+  CONST CHAR8    *Compatible;
+  CONST CHAR8    *ProductName;
+  CONST CHAR8    *DtbName;
+  BOOLEAN        HasEc;
+  BOOLEAN        FirmwareUsbA;
+} K3_BOARD_INFO;
+
+// Use the original tree handed to SEC even before FdtDxe publishes its copy.
+CONST K3_BOARD_INFO *
+K3GetBoardInfo (
+  OUT CONST VOID  **Fdt OPTIONAL
+  );
+
 EFI_STATUS
 K3FdtRegister (
   CONST VOID  *Fdt,

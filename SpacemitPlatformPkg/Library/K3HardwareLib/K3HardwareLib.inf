@@ -6,6 +6,7 @@
   MODULE_TYPE = BASE
   LIBRARY_CLASS = K3HardwareLib
 [Sources]
+  Board.c
   Hardware.c
 [Packages]
   RuyiPlatformPkg/RuyiPlatformPkg.dec
@@ -15,5 +16,8 @@
   FdtHardwareLib
   BaseLib
   FdtLib
+  HobLib
   IoLib
   DxeServicesTableLib
+[Guids]
+  gFdtHobGuid
