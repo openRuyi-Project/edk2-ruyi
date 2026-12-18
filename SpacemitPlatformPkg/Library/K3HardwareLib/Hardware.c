@@ -324,9 +324,16 @@ K3ApplyPins (
           Offset = 0x804;
         } else if (Pin <= 41) {
           Offset = 0x80c;
-        } else if ((Pin >= 76) && (Pin <= 98)) {
+        } else if (Pin <= 75) {
+          // Pins 42 through 75 have a fixed 1.8 V supply and no voltage selector.
+          if (Mv != 1800) {
+            return EFI_UNSUPPORTED;
+          }
+
+          Offset = 0;
+        } else if (Pin <= 98) {
           Offset = 0x820;
-        } else if ((Pin >= 99) && (Pin <= 127)) {
+        } else if (Pin <= 127) {
           Offset = 0x810;
         } else if ((Pin >= 138) && (Pin <= 144)) {
           Offset = 0x82c;
@@ -337,7 +344,7 @@ K3ApplyPins (
         Plan[Count] = (PIN_PLAN) {
           // K3 MFPR has two reserved words after pad 130. DT pad IDs
           // remain consecutive, matching the Linux pinctrl binding.
-          Mfpr + (Pin > 130 ? Pin + 2 : Pin) * 4, Mfpr + Offset,
+          Mfpr + (Pin > 130 ? Pin + 2 : Pin) * 4, Offset ? Mfpr + Offset : 0,
           Function | (Drive << 9) | Pull | BIT6, Mv
         };
         for (UINTN Prev = 0; Prev < Count; Prev++) {
@@ -369,14 +376,17 @@ K3ApplyPins (
 
   MmioOr32 (Apbc + 0x3c, BIT0 | BIT1);
   for (UINTN I = 0; I < Count; I++) {
-    // The protected IO selector permits exactly one access after each key pair.
-    // Follow the board DT voltage; do not infer old voltage from its read-zero quirk.
-    MmioWrite32 (Apbc + 0x50, 0xbaba);
-    MemoryFence ();
-    MmioWrite32 (Apbc + 0x54, 0xeb10);
-    MemoryFence ();
-    MmioWrite32 (Plan[I].VoltageRegister, Plan[I].Millivolts == 1800 ? BIT2 : 0);
-    MemoryFence ();
+    if (Plan[I].VoltageRegister) {
+      // The protected IO selector permits exactly one access after each key pair.
+      // Follow the board DT voltage; do not infer old voltage from its read-zero quirk.
+      MmioWrite32 (Apbc + 0x50, 0xbaba);
+      MemoryFence ();
+      MmioWrite32 (Apbc + 0x54, 0xeb10);
+      MemoryFence ();
+      MmioWrite32 (Plan[I].VoltageRegister, Plan[I].Millivolts == 1800 ? BIT2 : 0);
+      MemoryFence ();
+    }
+
     MmioAndThenOr32 (Plan[I].Register, ~(UINT32)0xff7f, Plan[I].Value);
   }
 
